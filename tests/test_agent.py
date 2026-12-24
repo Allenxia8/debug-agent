@@ -53,14 +53,17 @@ def build_fixtures():
         img.save(os.path.join(FIX, "dice.png"))
     except Exception:
         pass
-    # 项目压缩包
+    # 项目压缩包（固定时间戳，保证生成结果可复现）
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
-        z.writestr("calc.py", "def multiply(a, b):\n    return a + b\n")
-        z.writestr("test.py",
-                   "from calc import multiply\n"
-                   "assert multiply(2, 3) == 6, 'wrong: %r' % multiply(2, 3)\n"
-                   "print('OK')\n")
+        for name, data in (("calc.py", "def multiply(a, b):\n    return a + b\n"),
+                           ("test.py",
+                            "from calc import multiply\n"
+                            "assert multiply(2, 3) == 6, 'wrong: %r' % multiply(2, 3)\n"
+                            "print('OK')\n")):
+            info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+            info.external_attr = 0o644 << 16
+            z.writestr(info, data)
     with open(os.path.join(FIX, "proj.zip"), "wb") as f:
         f.write(buf.getvalue())
 
