@@ -325,6 +325,24 @@ class TestEndToEnd(unittest.TestCase):
         finally:
             shutil.rmtree(wd, ignore_errors=True)
 
+    def test_fix_fail_then_retry(self):
+        """第一轮修复错误 → 测试失败 → 第二轮修复 → 通过（重新诊断闭环）。"""
+        wd = make_calc_project()
+        try:
+            p, wall, state, wd2 = run_case(
+                "retry_fix",
+                "src/calc.py 的 divide 函数除零会抛异常，请修复并通过 tests/test_calc.py 全部测试。",
+                workdir=wd)
+            data = self.assert_protocol(p, state, wd2)
+            with open(os.path.join(wd2, "src", "calc.py"), encoding="utf-8") as f:
+                self.assertEqual(f.read(), FIXED_CALC)
+            self.assertIn("src/calc.py", [o["path"] for o in data["outputs"]])
+            # 至少执行过两次 run_command（验证失败后重试）
+            cmds = [c for c in state.calls if c.get("last_tool") == "run_command"]
+            self.assertGreaterEqual(len(cmds), 2)
+        finally:
+            shutil.rmtree(wd, ignore_errors=True)
+
     def test_zip_attachment_fix(self):
         question = ("附件中是包含 bug 的项目压缩包，multiply 函数实现错误。"
                     "请修复并输出修复后的完整代码。\n[附件 1](http://127.0.0.1:{{PORT}}/files/proj.zip)")

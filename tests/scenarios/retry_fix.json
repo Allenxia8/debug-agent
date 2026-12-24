@@ -1,0 +1,16 @@
+{
+  "steps": [
+    {"respond": {"tool_calls": [{"id": "c1", "type": "function",
+      "function": {"name": "read_file", "arguments": "{\"path\": \"src/calc.py\"}"}}]}},
+    {"respond": {"tool_calls": [{"id": "c2", "type": "function",
+      "function": {"name": "write_file", "arguments": "{\"path\": \"src/calc.py\", \"content\": \"def divide(a, b):\\n    return a / b if b else a\\n\\ndef safe_add(a, b):\\n    return a + b\\n\", \"note\": \"第一次尝试（错误修复：返回 a）\"}"}}]}},
+    {"respond": {"tool_calls": [{"id": "c3", "type": "function",
+      "function": {"name": "run_command", "arguments": "{\"command\": \"python tests/test_calc.py\"}"}}]}},
+    {"respond": {"tool_calls": [{"id": "c4", "type": "function",
+      "function": {"name": "write_file", "arguments": "{\"path\": \"src/calc.py\", \"content\": \"def divide(a, b):\\n    if b == 0:\\n        return None\\n    return a / b\\n\\ndef safe_add(a, b):\\n    return a + b\\n\", \"note\": \"第二次修复：除零返回 None\"}"}}]}},
+    {"respond": {"tool_calls": [{"id": "c5", "type": "function",
+      "function": {"name": "run_command", "arguments": "{\"command\": \"python tests/test_calc.py\"}"}}]}},
+    {"respond": {"content": "已修复 src/calc.py：divide 除零时返回 None。"}}
+  ],
+  "default": {"respond": {"content": "已修复 src/calc.py：divide 除零时返回 None。"}}
+}

@@ -41,7 +41,12 @@ for _s in (sys.stdout, sys.stderr):
 
 # ---------------------------------------------------------------- 全局计时
 T0 = time.time()
-BUDGET = float(os.environ.get("DBG_BUDGET", "80"))
+try:
+    BUDGET = float(os.environ.get("DBG_BUDGET", "80"))
+except ValueError:
+    BUDGET = 80.0
+if BUDGET < 10:
+    BUDGET = 10.0
 HARD_STOP = T0 + BUDGET
 
 def elapsed():
@@ -134,15 +139,19 @@ def sanitize_for_trace(text):
 
 # ---------------------------------------------------------------- 模型调用
 MODEL_ID = "deepseek-chat"
+_MAX_TOKENS_CAP = 16000
 
 def chat(messages, tools=None, max_tokens=8000, temperature=0.2, tool_choice="auto"):
     """调用平台网关（OpenAI 兼容 /chat/completions，非流式）。
     返回 dict: content / reasoning / tool_calls / finish / usage / error。
-    瞬时错误（超时、5xx、429）重试一次；认证与格式错误直接返回 error。
+    瞬时错误（超时、5xx、429）重试一次；max_tokens 超上限自动减半并记忆；
+    认证与其余格式错误直接返回 error。
     """
+    global _MAX_TOKENS_CAP
     url = BASEURL.rstrip("/") + "/chat/completions"
     headers = {"Authorization": "Bearer " + KEY, "Content-Type": "application/json"}
-    body = {"model": MODEL_ID, "messages": messages, "max_tokens": int(max_tokens),
+    max_tokens = min(int(max_tokens), _MAX_TOKENS_CAP)
+    body = {"model": MODEL_ID, "messages": messages, "max_tokens": max_tokens,
             "temperature": temperature, "stream": False}
     if tools:
         body["tools"] = tools
@@ -168,10 +177,11 @@ def chat(messages, tools=None, max_tokens=8000, temperature=0.2, tool_choice="au
         if r.status_code != 200:
             code = r.status_code
             last_err = "http_%d" % code
-            # 400/422：可能是 max_tokens 超网关上限或消息格式问题，可降级重试一次
-            if code in (400, 422) and attempt == 1 and max_tokens > 2000:
-                max_tokens = 2000
-                body["max_tokens"] = int(max_tokens)
+            # 400/422：可能是 max_tokens 超网关上限，减半重试一次并记忆上限
+            if code in (400, 422) and attempt == 1 and max_tokens > 1000:
+                max_tokens = max(1000, max_tokens // 2)
+                _MAX_TOKENS_CAP = min(_MAX_TOKENS_CAP, max_tokens)
+                body["max_tokens"] = max_tokens
                 continue
             if code in (429, 500, 502, 503, 504) and attempt == 1 and remain() > 15:
                 time.sleep(1.0)
@@ -1104,19 +1114,23 @@ def prompt_required_files(question):
     seen = set()
     def add(name):
         name = name.replace("\\", "/").lstrip("./")
-        if name and name not in seen:
+        base = name.split("/")[-1]
+        # 文件名必须以字母/下划线/汉字开头（排除 3.14 这类数值误判）
+        if not name or not re.match(r"^[A-Za-z_一-鿿]", base):
+            return
+        if name not in seen:
             seen.add(name)
             out.append(name)
     # 模式1：关键词后紧跟文件名
-    for pat in (r"写(?:入|到|在)\s*[`'\"]?([A-Za-z0-9_\-./\\]+\.\w{1,8})",
-                r"保存(?:到|至|在)?\s*[`'\"]?([A-Za-z0-9_\-./\\]+\.\w{1,8})",
-                r"输出(?:到|至)?\s*[`'\"]?([A-Za-z0-9_\-./\\]+\.\w{1,8})",
-                r"生成\s*[`'\"]?([A-Za-z0-9_\-./\\]+\.\w{1,8})"):
+    for pat in (r"写(?:入|到|在)\s*[`'\"]?([A-Za-z0-9_一-鿿\-./\\]+\.\w{1,8})",
+                r"保存(?:到|至|在)?\s*[`'\"]?([A-Za-z0-9_一-鿿\-./\\]+\.\w{1,8})",
+                r"输出(?:到|至)?\s*[`'\"]?([A-Za-z0-9_一-鿿\-./\\]+\.\w{1,8})",
+                r"生成\s*[`'\"]?([A-Za-z0-9_一-鿿\-./\\]+\.\w{1,8})"):
         for m in re.finditer(pat, question):
             add(m.group(1))
     # 模式2：关键词后带修饰语再接文件名（如“输出修复后的代码到 fix.py”）
     for kw in ("输出", "写入", "保存", "生成"):
-        for m in re.finditer(re.escape(kw) + r"[^。；;！!？?\n]{0,24}?([A-Za-z0-9_\-./\\]+\.\w{1,8})", question):
+        for m in re.finditer(re.escape(kw) + r"[^。；;！!？?\n]{0,24}?([A-Za-z0-9_一-鿿\-./\\]+\.\w{1,8})", question):
             add(m.group(1))
     return out
 
