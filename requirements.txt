@@ -1,0 +1,7 @@
+# dbg — Harness Bench debug-bench@v1 Agent 依赖
+# 仅两个必需依赖，均为纯 wheel，可离线安装（pip download）。
+httpx>=0.27
+Pillow>=10.0
+
+# 可选：Windows OCR（图片附件文字识别，装不上也不影响运行，仅图片题识别质量下降）
+# winsdk>=1.0

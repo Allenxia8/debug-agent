@@ -1,0 +1,7 @@
+{
+  "steps": [
+    {"respond": {"finish_reason": "length", "content": "",
+      "reasoning_content": "用户提供了代码，需要检查。看起来问题可能出在变量定义上……"}}
+  ],
+  "default": {"respond": {"content": "修复完成：问题出在变量名拼写错误。"}}
+}

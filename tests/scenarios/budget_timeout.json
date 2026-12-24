@@ -1,0 +1,6 @@
+{
+  "steps": [
+    {"respond": {"delay": 30, "content": "迟到的答案"}}
+  ],
+  "default": {"respond": {"delay": 30, "content": "迟到的答案"}}
+}

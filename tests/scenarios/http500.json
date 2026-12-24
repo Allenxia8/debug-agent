@@ -1,0 +1,9 @@
+{
+  "steps": [
+    {"respond": {"status_code": 500}},
+    {"respond": {"tool_calls": [{"id": "c1", "type": "function",
+      "function": {"name": "list_dir", "arguments": "{}"}}]}},
+    {"respond": {"content": "修复完成。"}}
+  ],
+  "default": {"respond": {"content": "修复完成。"}}
+}

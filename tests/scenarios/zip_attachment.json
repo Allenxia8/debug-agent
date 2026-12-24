@@ -1,0 +1,14 @@
+{
+  "steps": [
+    {"respond": {"tool_calls": [{"id": "c1", "type": "function",
+      "function": {"name": "list_dir", "arguments": "{}"}}]}},
+    {"respond": {"tool_calls": [{"id": "c2", "type": "function",
+      "function": {"name": "read_file", "arguments": "{\"path\": \"calc.py\"}"}}]}},
+    {"respond": {"tool_calls": [{"id": "c3", "type": "function",
+      "function": {"name": "write_file", "arguments": "{\"path\": \"calc.py\", \"content\": \"def multiply(a, b):\\n    return a * b\\n\", \"note\": \"加法改为乘法\"}"}}]}},
+    {"respond": {"tool_calls": [{"id": "c4", "type": "function",
+      "function": {"name": "run_command", "arguments": "{\"command\": \"python test.py\"}"}}]}},
+    {"respond": {"content": "def multiply(a, b):\n    return a * b\n"}}
+  ],
+  "default": {"respond": {"content": "def multiply(a, b):\n    return a * b\n"}}
+}

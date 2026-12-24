@@ -1,0 +1,10 @@
+{
+  "rules": [
+    {"match": {"has_image": true}, "respond": {"status_code": 400}}
+  ],
+  "steps": [
+    {"respond": {"tool_calls": [{"id": "c1", "type": "function",
+      "function": {"name": "read_attachments", "arguments": "{}"}}]}}
+  ],
+  "default": {"respond": {"content": "3"}}
+}

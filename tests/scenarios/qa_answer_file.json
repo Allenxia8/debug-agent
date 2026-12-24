@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {"respond": {"content": "42"}},
+    {"respond": {"tool_calls": [{"id": "c1", "type": "function",
+      "function": {"name": "report", "arguments": "{\"message\": \"已得出答案\"}"}}]}}
+  ],
+  "default": {"respond": {"content": "42"}}
+}

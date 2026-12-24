@@ -1,0 +1,12 @@
+{
+  "steps": [
+    {"respond": {"tool_calls": [{"id": "c1", "type": "function",
+      "function": {"name": "run_command", "arguments": "{\"command\": \"python task_code_1.py\"}"}}]}},
+    {"respond": {"tool_calls": [{"id": "c2", "type": "function",
+      "function": {"name": "write_file", "arguments": "{\"path\": \"task_code_1.py\", \"content\": \"def greet(name):\\n    return 'Hello, ' + name + '!'\\n\", \"note\": \"补齐引号\"}"}}]}},
+    {"respond": {"tool_calls": [{"id": "c3", "type": "function",
+      "function": {"name": "run_command", "arguments": "{\"command\": \"python task_code_1.py\"}"}}]}},
+    {"respond": {"content": "def greet(name):\n    return 'Hello, ' + name + '!'\n"}}
+  ],
+  "default": {"respond": {"content": "def greet(name):\n    return 'Hello, ' + name + '!'\n"}}
+}
