@@ -1,0 +1,9 @@
+{
+  "steps": [
+    {"respond": {"tool_calls": [{"id": "c0", "type": "function",
+      "function": {"name": "list_dir", "arguments": "{}"}}]}},
+    {"respond": {"content": "<｜DSML｜ calls><｜DSML｜ invoke name=\"run_command\"><｜DSML｜ parameter name=\"command\" string=\"true\">python -c \"print(6*7)\"</｜DSML｜ parameter></｜DSML｜ invoke></｜DSML｜ calls>"}},
+    {"respond": {"content": "无法确定"}}
+  ],
+  "default": {"respond": {"content": "42"}}
+}

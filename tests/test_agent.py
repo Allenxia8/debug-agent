@@ -263,6 +263,33 @@ class TestProtocolUnits(unittest.TestCase):
             shutil.rmtree(d, ignore_errors=True)
             dbg.WORKDIR = os.getcwd()
 
+    def test_parse_dsml_fullwidth(self):
+        text = ("<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"run_command\">\n"
+                "<｜DSML｜ parameter name=\"command\" string=\"true\">python -c \"print(6*7)\"</｜DSML｜ parameter>\n"
+                "<｜DSML｜ parameter name=\"timeout\" string=\"false\">10</｜DSML｜ parameter>\n"
+                "</｜DSML｜ invoke>\n</｜DSML｜ calls>")
+        calls = dbg.parse_dsml(text)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]["name"], "run_command")
+        self.assertEqual(calls[0]["arguments"]["command"], 'python -c "print(6*7)"')
+        self.assertEqual(calls[0]["arguments"]["timeout"], 10)
+
+    def test_parse_dsml_plain_text(self):
+        self.assertEqual(dbg.parse_dsml("普通答案，无工具调用"), [])
+        self.assertEqual(dbg.parse_dsml("42"), [])
+
+    def test_parse_search_results(self):
+        html = ('<html><body>'
+                '<li class="b_algo"><h2><a href="https://example.com/a">标题A</a></h2>'
+                '<p>摘要A</p></li>'
+                '<li class="b_algo"><h2><a href="https://example.com/b">标题B</a></h2></li>'
+                '</body></html>')
+        out = dbg.parse_search_results(html)
+        self.assertIn("标题A", out)
+        self.assertIn("https://example.com/a", out)
+        self.assertIn("标题B", out)
+        self.assertIn("摘要A", out)
+
 
 # ---------------------------------------------------------------- 集成测试
 class TestEndToEnd(unittest.TestCase):
@@ -296,6 +323,31 @@ class TestEndToEnd(unittest.TestCase):
         self.assertGreaterEqual(state.tool_call_responses, 1,
                                 "网关必须记录到至少一次模型发起的工具调用")
         self.assertTrue(any(c.get("tool_choice") == "required" for c in state.calls))
+        self.assertLess(wall, 30)
+
+    def test_dsml_toolcall_executed_not_answer(self):
+        """DSML 文本工具调用应被解析执行，而不是当作最终答案提交。"""
+        p, wall, state, wd = run_case("dsml_exec", "输出 6 乘 7 的结果。")
+        data = self.assert_protocol(p, state, wd)
+        self.assertEqual(data["answer"], "42")
+        self.assertNotIn("DSML", data["answer"])
+        with open(data["trace"], encoding="utf-8") as f:
+            trace_text = f.read()
+        self.assertIn('"name": "run_command"', trace_text,
+                      "DSML 中的工具调用必须被真正执行并写入轨迹")
+        self.assertIn("42", trace_text)
+        self.assertGreaterEqual(state.tool_call_responses, 1)
+        self.assertLess(wall, 30)
+
+    def test_dsml_placeholder_answer_retried(self):
+        """占位文本答案（无法确定）应触发重试，最终给出有效答案。"""
+        p, wall, state, wd = run_case("dsml_hygiene", "输出 6 乘 7 的结果。")
+        data = self.assert_protocol(p, state, wd)
+        self.assertEqual(data["answer"], "42")
+        self.assertNotIn("无法确定", data["answer"])
+        with open(data["trace"], encoding="utf-8") as f:
+            trace_text = f.read()
+        self.assertIn('"name": "run_command"', trace_text)
         self.assertLess(wall, 30)
 
     def test_inline_code_fix(self):

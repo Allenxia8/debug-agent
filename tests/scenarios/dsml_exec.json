@@ -1,0 +1,9 @@
+{
+  "steps": [
+    {"respond": {"tool_calls": [{"id": "c0", "type": "function",
+      "function": {"name": "list_dir", "arguments": "{}"}}]}},
+    {"respond": {"content": "<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"run_command\">\n<｜DSML｜ parameter name=\"command\" string=\"true\">python -c \"print(6*7)\"</｜DSML｜ parameter>\n<｜DSML｜ parameter name=\"timeout\" string=\"false\">10</｜DSML｜ parameter>\n</｜DSML｜ invoke>\n</｜DSML｜ calls>"}},
+    {"respond": {"content": "42"}}
+  ],
+  "default": {"respond": {"content": "42"}}
+}
