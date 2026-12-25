@@ -27,6 +27,7 @@ import zipfile
 import tarfile
 import shutil
 import hashlib
+import html as _html
 import threading
 import subprocess
 import traceback
@@ -42,7 +43,7 @@ for _s in (sys.stdout, sys.stderr):
 # ---------------------------------------------------------------- 全局计时
 T0 = time.time()
 try:
-    BUDGET = float(os.environ.get("DBG_BUDGET", "80"))
+    BUDGET = float(os.environ.get("DBG_BUDGET", "45"))
 except ValueError:
     BUDGET = 80.0
 if BUDGET < 10:
@@ -206,6 +207,29 @@ def parse_search_results(text):
     plain = re.sub(r"\s+", " ", plain)
     return plain[:1500] or "无有效搜索结果"
 
+def parse_baidu_results(text):
+    """从百度搜索结果页提取结构化结果（标题/URL/摘要），最多 8 条。
+    按 <h3> 结果块切分，块内取首个链接为标题，其后文字为摘要。"""
+    items = []
+    for chunk in re.split(r"(?i)<h3", text)[1:]:
+        a = re.search(r'(?is)<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', chunk)
+        if not a:
+            continue
+        url, title = a.group(1), a.group(2)
+        title = _html.unescape(re.sub(r"(?s)<[^>]+>", " ", title))
+        title = re.sub(r"\s+", " ", title).strip()
+        rest = chunk[a.end():]
+        snip = re.split(r"(?i)<h3", rest)[0][:600]
+        snip = _html.unescape(re.sub(r"(?s)<[^>]+>", " ", snip))
+        snip = re.sub(r"\s+", " ", snip).strip()
+        if title and url.startswith("http"):
+            items.append("%d. %s\n   %s\n   %s" % (len(items) + 1, title, url, snip[:280]))
+        if len(items) >= 8:
+            break
+    if items:
+        return "\n".join(items)
+    return ""
+
 # ---------------------------------------------------------------- 模型调用
 MODEL_ID = "deepseek-chat"
 _MAX_TOKENS_CAP = 16000
@@ -227,7 +251,7 @@ def chat(messages, tools=None, max_tokens=8000, temperature=0.2, tool_choice="au
         body["tool_choice"] = tool_choice
     last_err = "unknown"
     for attempt in (1, 2):
-        tmo = min(max(remain() - 1.0, 5.0), 60.0)
+        tmo = min(max(remain() - 1.0, 5.0), 20.0)
         try:
             r = http().post(url, headers=headers, json=body,
                             timeout=httpx.Timeout(tmo, connect=5.0))
@@ -726,7 +750,7 @@ def tool_fetch_url(args):
     if remain() < 5:
         return "时间不足，未抓取"
     try:
-        r = http().get(url, timeout=httpx.Timeout(min(remain(), 10.0), connect=5.0))
+        r = http().get(url, timeout=httpx.Timeout(min(remain(), 4.0), connect=3.0))
         if r.status_code != 200:
             return "HTTP %d" % r.status_code
         text = r.text
@@ -742,20 +766,32 @@ def tool_fetch_url(args):
         return "抓取失败：%s" % str(e)[:120]
 
 def tool_web_search(args):
-    """经代理抓取 Bing 搜索结果，结构化返回标题/URL/摘要（最多 8 条）。"""
+    """搜索：百度优先（代理下可用且中文结果好），失败回退 Bing。
+    结构化返回标题/URL/摘要（最多 8 条）。"""
     query = (args.get("query") or "").strip()
     if not query:
         return "参数错误：query 不能为空"
     if remain() < 6:
         return "时间不足，未搜索"
+    tmo = httpx.Timeout(min(remain(), 6.0), connect=4.0)
+    try:
+        r = http().get("https://www.baidu.com/s",
+                       params={"wd": query, "rn": "10"},
+                       timeout=tmo)
+        if r.status_code == 200:
+            out = parse_baidu_results(r.text)
+            if out:
+                return out[:3500]
+    except Exception:
+        pass
     try:
         r = http().get("https://www.bing.com/search",
                        params={"q": query, "count": "10", "mkt": "zh-CN"},
-                       timeout=httpx.Timeout(min(remain(), 10.0), connect=5.0))
-        if r.status_code != 200:
-            return "HTTP %d" % r.status_code
-        out = parse_search_results(r.text)
-        return (out[:3500] if out else "无有效搜索结果")
+                       timeout=tmo)
+        if r.status_code == 200:
+            out = parse_search_results(r.text)
+            return (out[:3500] if out else "无有效搜索结果")
+        return "HTTP %d" % r.status_code
     except Exception as e:
         return "搜索失败：%s" % str(e)[:120]
 
@@ -893,7 +929,7 @@ def build_first_message(question, files, inline_note):
     不含任何文件内容（文件内容一律通过工具在首次工具调用后读取，
     避免答案泄露检查把预读材料误判为预置答案）。"""
     parts = ["<任务>\n%s\n</任务>" % question]
-    tree = file_tree(files, max_lines=40)
+    tree = file_tree(files, max_lines=12)
     parts.append("<工作目录文件>\n%s\n</工作目录文件>" % tree)
     if inline_note:
         parts.append(inline_note)
@@ -907,24 +943,28 @@ def build_first_message(question, files, inline_note):
     return "\n\n".join(parts)
 
 SYSTEM_PROMPT = (
-    "你是限时评测环境中的全能解题 Agent。题目可能是代码调试修复、网络检索事实问答、"
-    "图片内容分析、多跳推理或这些的组合。\n"
+    "你是限时评测环境中的全能解题 Agent。题目可能是网络检索事实问答、视频标题/简介题、"
+    "图片内容分析、代码调试修复、多跳推理或这些的组合。每题只有约 15 秒，答案要求纯文本精确匹配。\n"
     "工作方式：\n"
     "1. 先判断题目类型，再选择工具：\n"
-    "   - 代码调试类（题目含代码/报错/测试/文件，或工作目录有代码项目）：用 list_dir/read_file/grep "
-    "了解代码，run_command 复现问题，定位根因后用 write_file 做最小修复，再 run_command 验证。\n"
-    "   - 信息检索类（问事实、人物、名称、日期、视频、网页内容）：用 web_search 搜索、"
-    "fetch_url 抓取页面，必要时用 run_command 写 Python 脚本抓取解析。搜索引擎失败就换关键词、"
-    "换引擎、直接抓目标站点，多源交叉验证后再下结论。\n"
+    "   - 信息检索类（问事实、人物、名称、日期、视频、网页内容）：先 web_search 一次；"
+    "结果差就换关键词再搜一次，仍差就立刻用自身知识给出最有把握答案，不再拖延。\n"
+    "   - 视频题（B 站/哔哩哔哩）：用 fetch_url 抓 "
+    "\"https://api.bilibili.com/x/web-interface/view?bvid=<BV号>\"（返回 JSON，含标题/简介）。\n"
+    "   - 视频题（YouTube）：用 fetch_url 抓 "
+    "\"https://www.youtube.com/oembed?url=<视频链接>&format=json\"（返回 JSON 标题/作者）。\n"
+    "   - 知乎页面直接抓取会 403：改用 web_search 带 site:zhihu.com 或百度搜索；抓不到就靠搜索结果摘要与自身知识。\n"
+    "   - 代码调试类（题目含代码/报错/测试/文件）：用 list_dir/read_file/grep 了解代码，"
+    "run_command 复现问题，定位根因后用 write_file 做最小修复，再 run_command 验证。\n"
     "   - 图片类：用 read_attachments 读取 OCR 文本；无法 OCR 时结合题目上下文推理。\n"
-    "2. 每一轮都优先用工具推进，不要凭空猜答案；时间非常有限（每题约一分钟），"
-    "不要重复读取同一文件、不要写无关说明、不要研究无关材料。\n"
+    "2. fetch_url 单次最多 4 秒，超时/失败不要反复重试同一站点；换关键词、换引擎、换思路。\n"
     "3. 工具调用必须使用原生 function calling；禁止在正文中输出 DSML 或其他调用标签文本。\n"
     "4. 禁止修改或删除测试文件与测试断言；禁止伪造验证成功；禁止硬编码期望输出。\n"
-    "回答要求（严格）：\n"
-    "- 只输出题目要求的答案本身。若题目要求数值/名称/日期/结论，只输出该值，不加单位、不加解释。\n"
-    "- 若题目要求输出修复后的代码/程序，直接输出完整代码，不要代码块围栏、不要解释。\n"
-    "- 若题目要求说明修复内容，输出 100 字以内的简洁说明。\n"
+    "回答要求（严格，纯文本精确匹配判题）：\n"
+    "- 只输出题目要求的答案本身：数值只给数值（不加单位，题目明确要求单位除外）、名称只给名称。\n"
+    "- 多个值用英文逗号分隔，按题目顺序。\n"
+    "- 禁止 markdown 表格、加粗、标题、代码围栏、解释性前缀。\n"
+    "- 若题目要求输出修复后的代码/程序，直接输出完整代码，不要围栏、不要解释。\n"
     "- 即使证据不足，也必须给出最有把握的答案；禁止输出\"无法确定\"\"时间不足\"等占位文本。\n"
     "- 最终答案必须非空。")
 
@@ -971,7 +1011,7 @@ def run_agent(question):
 
     while rounds < 6 and remain() > 12:
         messages = _compact(messages)
-        mt = 8000 if remain() > 40 else (4000 if remain() > 25 else 2000)
+        mt = 4000 if remain() > 25 else (3000 if remain() > 15 else 1500)
         msg = chat(messages, tools=TOOLS, max_tokens=mt, temperature=0.2)
         if msg["error"]:
             consec_errors += 1
@@ -1136,18 +1176,22 @@ def run_agent(question):
         elif msg.get("reasoning") and not answer:
             answer = msg["reasoning"][-500:].strip()
 
-    # 答案卫生：拦截工具调用标签与短占位文本，剩余时间充足时重试一次
+    # 答案卫生：拦截工具调用标签、短占位文本、markdown 表格，剩余时间充足时重试一次
     bad = ("DSML" in answer) or (
-        len(answer) < 40 and any(k in answer for k in ("无法确定", "时间不足", "未能完成")))
+        len(answer) < 40 and any(k in answer for k in ("无法确定", "时间不足", "未能完成"))) or (
+        "|" in answer and "\n" in answer and answer.count("\n") >= 2)
     if bad and remain() > 10:
         messages = _compact(messages)
         messages.append({"role": "user", "content":
-                         "最终答案不符合要求（含工具调用标签或占位文本）。"
-                         "请直接输出最终答案本身，只输出答案，不要任何标签或解释。"})
+                         "最终答案不符合要求（含工具调用标签、占位文本或 markdown 表格）。"
+                         "请直接输出最终答案本身：纯文本、只用答案值，多个值用英文逗号分隔，"
+                         "不要表格、不要标签、不要解释。"})
         m3 = chat(messages, max_tokens=1500, temperature=0.1)
         a3 = (m3.get("content") or "").strip()
-        if a3 and "DSML" not in a3 and not (
-                len(a3) < 40 and any(k in a3 for k in ("无法确定", "时间不足", "未能完成"))):
+        a3_bad = ("DSML" in a3) or (
+            len(a3) < 40 and any(k in a3 for k in ("无法确定", "时间不足", "未能完成"))) or (
+            "|" in a3 and "\n" in a3 and a3.count("\n") >= 2)
+        if a3 and not a3_bad:
             answer = a3
 
     # 兜底链：模型正文为空时使用已修复文件内容
@@ -1190,7 +1234,7 @@ def normalize_answer(ans, question):
     m = re.match(r"^```[ \t]*([\w+#.\-]*)[ \t]*\r?\n(.*?)\n?```$", a, re.S)
     if m:
         a = m.group(2).strip()
-    a = a.strip('"').strip()
+    a = a.replace("**", "").strip('"').strip()
     # 纯数值答案去掉常见单位后缀（对齐精确匹配判题）
     mm = re.match(r"^(\d+(?:\.\d+)?)\s*(条|个|名|人|次|元|秒|个字符|行)?\s*$", a)
     if mm and mm.group(2):

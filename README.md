@@ -1,10 +1,11 @@
 # dbg — Harness Bench debug-bench@v1 参赛 Debug Agent
 
-面向 [Harness Bench](https://bench.ainami.tech:3072/) 平台 `debug-bench@v1`（题库 665 题、每轮随机抽 2 题、accuracy@1 计分）的无界面 Debug Agent。**仅使用平台网关分配的 DeepSeek 模型**，通过官方 Runner 注入的临时凭据与代理完成全部模型流量。
+面向 [Harness Bench](https://bench.ainami.tech:3072/) 平台 `debug-bench@v1`（**题库 95 题、每轮随机抽 10 题**、accuracy@1 计分）的无界面解题 Agent。**仅使用平台网关分配的 DeepSeek 模型**，通过官方 Runner 注入的临时凭据与代理完成全部模型流量。
 
-- 每轮只抽 2 题 → 单题预算约 80 秒（可调），整轮目标 3 分钟以内
-- 支持三种题目交付形式：工作目录内文件、prompt 内嵌代码块、附件（图片 / 文件 / 压缩包）
-- 原生 OpenAI function-calling 调试循环：诊断 → 最小修复 → 真实测试验证 → 收敛答案
+- 每轮抽 10 题 → 单题预算默认 45 秒（可调），单题目标 ~15 秒、整轮目标 180 秒以内
+- 实测题面为**网络检索/视频标题简介类**问题（知乎、WebWalkerQA、B 站、YouTube），非纯代码调试；Agent 为任务无关型，按题型自适应
+- 百度优先搜索（代理下可用、中文结果好），Bing 回退；B 站 API / YouTube oembed 快速 JSON 通道
+- 原生 OpenAI function-calling 循环：先工具推进 → 收敛答案；DSML 文本工具调用解析执行
 - 严格遵循官方输出协议：`<hb_result>` 标记、JSONL 轨迹、产物提交、UTF-8 输出
 
 ## 目录结构
@@ -59,7 +60,7 @@ cd /d G:\shixun
 .\harness-bench.exe list
 ```
 
-`list` 应显示 `debug-bench@v1 · Debug Bench · 共 665 题，每轮随机抽 2 题 · accuracy@1`。**必须使用该数据 ID，不得误用其他 Bench。**
+`list` 应显示 `debug-bench@v1 · Debug Bench · 共 95 题，每轮随机抽 10 题 · accuracy@1`。**必须使用该数据 ID，不得误用其他 Bench。**（注意：题库与抽题数平台会调整，以 `list` 实际输出为准；Runner 版本过旧时先 `harness-bench update`。）
 
 ## 登录 Runner
 
@@ -110,8 +111,9 @@ dbg --baseurl <模型地址> --key <临时凭据> prompt "<完整提示词>"
 
 ## 时间预算
 
-- 单题硬性预算默认 **80 秒**（环境变量 `DBG_BUDGET` 可调，最小 10 秒），到时以当前最优结果正常收敛退出
-- 整轮 2 题目标 ≤ 165 秒，预留约 15 秒给 Runner 进程调度与上传
+- 单题硬性预算默认 **45 秒**（环境变量 `DBG_BUDGET` 可调，最小 10 秒），到时以当前最优结果正常收敛退出
+- 单题目标约 15 秒：模型调用超时上限 20 秒、fetch_url 单次最多 4 秒、web_search 最多 6 秒
+- 整轮 10 题目标 ≤ 180 秒（典型题 8~20 秒/题，难题允许更久；排序权重为准确率 > Token > 时间）
 - 模型调用、命令执行、附件下载、子进程均有独立超时；看门狗线程兜底防挂死
 
 ## 合规声明

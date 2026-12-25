@@ -1,0 +1,9 @@
+{
+  "steps": [
+    {"respond": {"tool_calls": [{"id": "c0", "type": "function",
+      "function": {"name": "list_dir", "arguments": "{}"}}]}},
+    {"respond": {"content": "| 学校 | 面积 |\n|---|---|\n| Harvard | 5076 |\n| Yale | 373 |"}},
+    {"respond": {"content": "5076,373"}}
+  ],
+  "default": {"respond": {"content": "5076,373"}}
+}

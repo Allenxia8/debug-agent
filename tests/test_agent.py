@@ -290,6 +290,24 @@ class TestProtocolUnits(unittest.TestCase):
         self.assertIn("标题B", out)
         self.assertIn("摘要A", out)
 
+    def test_parse_baidu_results(self):
+        html = ('<div class="result c-container"><h3 class="c-title">'
+                '<a href="http://www.baidu.com/link?url=abc123" target="_blank">'
+                '知乎 &amp; 谐音梗 问题</a></h3>'
+                '<div class="c-abstract"><span>这是摘要内容，包含答案 Chris&nbsp;Xia。</span></div></div>'
+                '<div class="result c-container"><h3 class="c-title">'
+                '<a href="http://www.baidu.com/link?url=def456">第二结果标题</a></h3></div>')
+        out = dbg.parse_baidu_results(html)
+        self.assertIn("知乎 & 谐音梗 问题", out)
+        self.assertIn("http://www.baidu.com/link?url=abc123", out)
+        self.assertIn("Chris Xia", out)
+        self.assertIn("第二结果标题", out)
+
+    def test_normalize_answer_strips_bold(self):
+        self.assertEqual(dbg.normalize_answer("**42**", ""), "42")
+        self.assertEqual(dbg.normalize_answer("**Ivy League sizes**: 5076, 373", ""),
+                         "Ivy League sizes: 5076, 373")
+
 
 # ---------------------------------------------------------------- 集成测试
 class TestEndToEnd(unittest.TestCase):
@@ -348,6 +366,15 @@ class TestEndToEnd(unittest.TestCase):
         with open(data["trace"], encoding="utf-8") as f:
             trace_text = f.read()
         self.assertIn('"name": "run_command"', trace_text)
+        self.assertLess(wall, 30)
+
+    def test_markdown_table_answer_retried(self):
+        """markdown 表格答案应触发重试，最终输出纯文本答案（精确匹配判题）。"""
+        p, wall, state, wd = run_case("md_table", "输出两所学校的面积（英亩），逗号分隔。")
+        data = self.assert_protocol(p, state, wd)
+        self.assertEqual(data["answer"], "5076,373")
+        self.assertNotIn("|", data["answer"])
+        self.assertGreaterEqual(state.tool_call_responses, 1)
         self.assertLess(wall, 30)
 
     def test_inline_code_fix(self):
