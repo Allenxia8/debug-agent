@@ -1,0 +1,156 @@
+[
+ {
+  "id": "80-search-01",
+  "type": "search",
+  "question": "2020年，作为中国证券投资基金业协会备案单位，前海仁智资本管理(深圳)有限公司的投资公司网站是谁设计的？",
+  "expected": "尼高品牌网络",
+  "note": "WebWalkerQA 中文题（GitHub 镜像，cc-by-nc-4.0）"
+ },
+ {
+  "id": "80-search-02",
+  "type": "search",
+  "question": "索尼在海南万宁设立的第十一届“索尼梦想教室”项目中，应用了哪款索尼特定的教育创新产品？",
+  "expected": "toio创意机器人套件",
+  "note": "WebWalkerQA 中文题（GitHub 镜像，cc-by-nc-4.0）"
+ },
+ {
+  "id": "80-search-03",
+  "type": "search",
+  "question": "在2017年5月22日和2018年6月19日浙江大学活动中，分别由哪些国际知名教授来访并进行学术演讲？",
+  "expected": "Yale Patt,Roger Zimmermann",
+  "note": "WebWalkerQA 中文题（GitHub 镜像，cc-by-nc-4.0）"
+ },
+ {
+  "id": "80-search-04",
+  "type": "search",
+  "question": "在山东大学计算机科学与技术学院，哪些国际知名教授在2019年和2020年间访问学院，并进行了关于大数据与并行计算的学术交流？",
+  "expected": "Bill McColl,Calton Pu",
+  "note": "WebWalkerQA 中文题（GitHub 镜像，cc-by-nc-4.0）"
+ },
+ {
+  "id": "80-search-05",
+  "type": "search",
+  "question": "太原理工大学的窦明亮博士和王彬教授，他们在同一届IEEE国际会议上分别发表过关于药物相互作用和脑网络的研究会议是哪一年举行的？",
+  "expected": "2022",
+  "note": "WebWalkerQA 中文题（GitHub 镜像，cc-by-nc-4.0）"
+ },
+ {
+  "id": "80-c4-1",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：B3EHaPgUHTPDFTnmdWX4Zd/4SgstFAMkA6MtSQv4z6v48Vz4DdaOqumOvarDJr1Z6ErmdWX42LzDvbP4OfH4xndZ6EotQBX48qwHcWj4FNhi4Xc=\n\n问题：少儿绘画比赛共收到参赛作品多少幅？",
+  "expected": "205",
+  "note": "批4 affine"
+ },
+ {
+  "id": "80-c4-2",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：xG7EGlXxmnEAkjYD8uJVRjRVjTyr4UEBQOCqRkhVjOgBPeQBj5JVkZar4fFVmeUD8uJVmeVVi5wBPeQBj5JVkZYbxqpH8P/eNA==\n\n问题：青铜器特展共展出青铜器多少件？",
+  "expected": "78",
+  "note": "批4 affine"
+ },
+ {
+  "id": "80-c4-3",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：YlRiaUcT8HdOSLyNKNhHv45OZGtADDZHylZOZGtHQb9Ov9hOw9FHgJVc90GNKNhHp9tOSMNpYkf032OEw07D0Vw9QUenh0eu6Vz3QTmEkg==\n\n问题：校园歌手大赛有多少名选手进入决赛？",
+  "expected": "32",
+  "note": "批4 affine"
+ },
+ {
+  "id": "80-c4-4",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：G70bG3hk+TUnkeVOcaHWCc94oRN4cW147MgnMwwnkZ4nlNXW3/wnkVB4Q/xOcaF42Own/7gnGVcnlNXW3/x4MGfWGZ5seb3JExMabcs=\n\n问题：暑期托管服务共接收托管学生多少人？",
+  "expected": "140",
+  "note": "批4 affine"
+ },
+ {
+  "id": "80-c4-5",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：MOUxnLy4p4qmuIqcmbqxvLGHnJm6NrCCMrkxiIyCkYCGvp66qLqVjJW6uqi65eMgMjG05u/l5+bp5OXm5eTl7+Xl5uXkNI+A\n\n问题：机器人展共展出机器人多少台？",
+  "expected": "46",
+  "note": "批4 columnar"
+ },
+ {
+  "id": "80-c4-6",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：MOU2iIy6kbSrvp60i5SbjLGJ5eXm5uXo4yAyMLScvIywua64ipujr7W8hZw4jY+Li4KbgjK55u/l5eXl5OXl5ubo7+XmNpCwo4mPtYAg\n\n问题：围棋比赛共有多少名小棋手参赛？",
+  "expected": "68",
+  "note": "批4 columnar"
+ },
+ {
+  "id": "80-c4-7",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：MuXmvKbnu7Dlrozolp81uoIxtIjloITmlJvvj63nhTDjIDC5nIzmu4fnhq3lrrDlMrogOTnvraHnlp/ovILmlLHkgCA=\n\n问题：参训新生共有多少人？",
+  "expected": "520",
+  "note": "批4 columnar"
+ },
+ {
+  "id": "80-c4-8",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：MuXmvILnm77mioLljoXlLofmgDA4uTSc74y45o2J5a245Z6o6LGK74yF5qW+5riuNjK45Lqs44IxtIjlpKnkirHovLHluKLkuqE=\n\n问题：樱花节共接待游客多少万人次？",
+  "expected": "6.2",
+  "note": "批4 rail"
+ },
+ {
+  "id": "80-c4-9",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：MrTv5eXp5+U5sY+AMLkxiLy+jL6KiJiUu4yFiTXlheWC44Ix5TGcjKS6uJ62sryDvLGc5Y3mkeWgN+bn5Obm7+aQsIo=\n\n问题：消防演练共有多少名居民参加？",
+  "expected": "95",
+  "note": "批4 rail"
+ },
+ {
+  "id": "80-c4-10",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：MuXmvKbkiovkjbvvhbnlrDCDMDa5OZzvjK3mobjlnqflo7nllrTlqLzlsa3phpbmvjIwheOCMbSI5aC+562J5oqM55uEM+WA\n\n问题：秋季义卖活动共筹集善款多少元？",
+  "expected": "3200",
+  "note": "批4 rail"
+ },
+ {
+  "id": "80-c4-11",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：1Wz9sVfZSKuAKFw6R7+4prUw/8GYgqdeYIcQGHOsQ128x+ntJLdMesdrnZyN8tmy94ELqzk3b/e9wL5VaYrjn3Kb0ZWemPgXACB8yA==\n\n问题：科普讲座共有多少名听众参加？",
+  "expected": "240",
+  "note": "批4 hill"
+ },
+ {
+  "id": "80-c4-12",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：ekDlfPVt/Eaa5JijBJyZ1Mqa3peZ1Kad7paYAM6Z0q6Z0bqbAsiZ+aWjBJyZ+aWZz8qZ0bqbAsiYBayZ25HlgECZAZWXyJI=\n\n问题：剪纸展共展出剪纸作品多少幅？",
+  "expected": "180",
+  "note": "批4 vigenere"
+ },
+ {
+  "id": "80-video-1",
+  "type": "video",
+  "question": "B站视频 BV1X4411D7tU 的标题是什么？",
+  "expected": "超巨大龙珠手办高布欧",
+  "note": "真实B站视频 up=没有味的屁"
+ },
+ {
+  "id": "80-video-2",
+  "type": "video",
+  "question": "B站视频 BV1R4411a7JC 的标题是什么？",
+  "expected": "【王者荣耀-九日】 kpl前教练强行上线？温馨提示：耳机党小心！20190513",
+  "note": "真实B站视频 up=九日直播日常"
+ },
+ {
+  "id": "80-video-3",
+  "type": "video",
+  "question": "B站视频 BV1H4411G7sK 的标题是什么？",
+  "expected": "SMU2019届船舶与海洋工程毕业晚宴",
+  "note": "真实B站视频 up=-国际影星-"
+ },
+ {
+  "id": "80-video-4",
+  "type": "video",
+  "question": "B站视频 BV1s4411j7fP 的标题是什么？",
+  "expected": "美女装外国人交警一张口我懵了，这哥们真是屈才了 男子喝下闺女倒的水，喝完看到闺女站在马桶边，老婆都笑喷了",
+  "note": "真实B站视频 up=微兴雨棚"
+ },
+ {
+  "id": "80-video-5",
+  "type": "video",
+  "question": "B站视频 BV1C4411E7hV 的标题是什么？",
+  "expected": "新卡池一发入魂后的满破四星90连（后90连无五星）",
+  "note": "真实B站视频 up=理性の酱油"
+ }
+]

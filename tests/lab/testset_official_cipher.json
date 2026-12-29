@@ -1,0 +1,86 @@
+[
+ {
+  "id": "offcipher-1",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：zYt4RgWHQ+x+ggOyzqluR/aYR7B5fwLAzHiQUBp/Q+t3gALB0HVzSAWARN10gwfGzHeQRRZ8R9JvigS6zYpnSBKaRuyeguKyzYaWRv+ERcZ9g96yz3SDUBp/R7KWgu/VzZGBSQCeSNNygNDczIt2RRh5QrBm\n\n问题：眼下春耕物资最缺哪一样？",
+  "expected": "塑料薄膜",
+  "note": "官方风格密文题（vigenere12，seed=11），答案=明文中的事实"
+ },
+ {
+  "id": "offcipher-2",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：+mWlNMDGBcACYp9z+lt/NpzUBaLnYI+M/mJsN6DbBsARast5+ll4N5XQAsrrX8eX+2ZvNYe/A5kbYatt+m6BN6GkAsrhYsCo+2KWN66xA8scYL98/XmbP8OsA5cSY72O+mWCNZShAsrkYauZ+Epp\n\n问题：上个月借阅量最大的是哪类书？",
+  "expected": "科幻小说",
+  "note": "官方风格密文题（vigenere12，seed=11），答案=明文中的事实"
+ },
+ {
+  "id": "offcipher-3",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：jZH4X0eg57qac1+7jJnnW06K57ySd3KujWsJZlKL57GhdXnkjZH4XCOy59twc13Bi5nvZlKL6Mdqd2yqj4flXU266eiYdWqujXkTXCSZ6M5zdnLVjHPwXlS86eZ8dGy3imHm\n\n问题：下周冷空气来袭最需要添置什么？",
+  "expected": "厚棉被和羽绒服",
+  "note": "官方风格密文题（vigenere12，seed=11），答案=明文中的事实"
+ },
+ {
+  "id": "offcipher-4",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：a0QUeK+lZ1n9eJGoaTwNepHcZ1sIeLy7cV0BesDWaz4XecHcayQyeLPCaTUdgsuvZzUkeprPa1kWe6quZzAfeJjMZlkZeryzcV0BeabMa0UFerm6ZzAYeM7OaDMGd8ewZl4Ed8mpZSH3\n\n问题：食堂眼下最缺什么食材？",
+  "expected": "鸡蛋",
+  "note": "官方风格密文题（vigenere6，seed=11），答案=明文中的事实"
+ },
+ {
+  "id": "offcipher-5",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：HIbre3/JHoi7fVrhHojWfHPDH3z1eVWwHWnEeU/DHVfceVWvHVC8eUvXJonDfE3AH4a/e1TPHF3EfWe/HITpeoDDJonDeWDWHXDCe1TPH4zPeU7LG4XAeH3MHnbxeIKvGk25\n\n问题：哪个课后班还有空位？",
+  "expected": "围棋班",
+  "note": "官方风格密文题（vigenere6，seed=11），答案=明文中的事实"
+ },
+ {
+  "id": "offcipher-6",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：5ebp7+Xo5ubl5eaQg5ewg428s66hv6iJjYupkJ+Rt4uIu7ajqIuMhpqsm5SLh42ujpiYtY3l5+fl5ubm5eXm5efl6e/o5unn6OeUkqyMgKKMpZyPlI2Kk7y9joSchYKCsY6suruKh4yor7GJv4mMpZKai7i5gObk5ubm5ebl5+bj\n\n问题：指挥打算用什么办法帮后排队员对齐节拍？",
+  "expected": "用手势打重拍",
+  "note": "官方风格密文题（rail7，seed=11），答案=明文中的事实"
+ },
+ {
+  "id": "offcipher-7",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：5+Xl5ebk5ufv6eevg4+luJiQmJyMu6iavomXvJKYvZyCrruRoa2RrIivvJacgriMrYyOn4OLgOfn5+jn5eTm5e/l5eXk5eXo5uXo5uOQmY6/mp+4hbiuhpqBtq2Zro6Rvbiag5Wwm4SYjbiDvbOunJeQhqmQmIOFpebm6ebn5ebl5enm\n\n问题：教练打算用什么办法让后排队员看清战术？",
+  "expected": "举牌子写字",
+  "note": "官方风格密文题（rail7，seed=11），答案=明文中的事实"
+ },
+ {
+  "id": "offcipher-8",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：5q2k5Ki85YKwj+XlqYC9nOnvjI+8gJTnkYnonI7lm4vmu4Dj6LyYuKfm5r22uLnn5bCxgOjkgrCwg+XklrKnhqHlv63miJTpuqXpt4vl55meu7Xl5qmmu53l55Or54u45KK7\n\n问题：这几天最低气温在多少度以下？",
+  "expected": "零度以下",
+  "note": "官方风格密文题（rail8，seed=11），答案=明文中的事实"
+ },
+ {
+  "id": "offcipher-9",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：5aWD5ZqfkIzl6aiNra7m6bOCiOaPsOiLkOWKqOmA5YeRo7fm77OKmYfjlIzn5Z+KvIbo5Y+nseaOjuS4jOWKjeik5aKwvbjk5JaCi7Dlm+SNu+aD\n\n问题：指挥用什么办法帮低声部跟上拍子？",
+  "expected": "把节拍器音量调大",
+  "note": "官方风格密文题（rail8，seed=11），答案=明文中的事实"
+ },
+ {
+  "id": "offcipher-10",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：jYmmrqeRu7uVprmuvLiul76cpJqXopi/u52TmZq5u4Dl5+no6OXk5+np5OXv5uXp5ebl5+np5ujk6enl5+Xk45qphrKjmIuNh4aLnYy4oq6XgJqErpivmbaSnKiEtKOC\n\n问题：游客问得最多的问题是关于什么的？",
+  "expected": "青铜器的年代",
+  "note": "官方风格密文题（columnar，seed=11），答案=明文中的事实"
+ },
+ {
+  "id": "offcipher-11",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：xj9R7Aed7L62WZ++M+sMxgoeM4H4WbaGM/jS7GqxWW/pWTIM7Hl8LncH7GqxWW/pxoHIoOYHWdxboOZOoGV57AxTxv2f7AJYxoZ0WSPuWdLAM/jSEuvF\n\n问题：回收箱里数量最多的是哪种衣物？",
+  "expected": "棉衣",
+  "note": "官方风格密文题（affine，seed=11），答案=明文中的事实"
+ },
+ {
+  "id": "offcipher-12",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：s1sZesitn++4E6Ms7tg+6ad690lT0KUg6C6U7e+xuTumVIA/r2oYm0z09Ep22T6us7lrOifVNfgL9+Mkv2SIYL9D3dgOJbw2qoy39NPEITNN4tUAf1E//NjXzfil6LeB\n\n问题：老照片里数量最多的主题是什么？",
+  "expected": "历届毕业合影",
+  "note": "官方风格密文题（hill，seed=11），答案=明文中的事实"
+ }
+]

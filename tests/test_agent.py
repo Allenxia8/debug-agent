@@ -303,10 +303,202 @@ class TestProtocolUnits(unittest.TestCase):
         self.assertIn("Chris Xia", out)
         self.assertIn("第二结果标题", out)
 
+    def test_parse_baidu_results_new_structure(self):
+        # 2026 年百度新版结果页结构：h3 class="t _sc-title..." + sc-link 链接
+        # + 摘要中夹带未闭合标签碎片 + 侧栏垃圾 h3 + mu= 真实目标 URL
+        html = (
+            '<h3 class="index_title__J8rOF">扫码下载百度App</h3>'
+            '<p class="index_subtitle__jX-qH">随时随地，百度一下</p>'
+            '<a href="https://app.baidu.com/download">立即下载</a>'
+            '<h3 class="t _sc-title_10ku5_63 kg-title_a60kU tts-b-hl " style=" ">'
+            '<a class="sc-link _link_1iyz5_2 -v-color-primary block" href="http://www.baidu.com/link?url=U7irk">'
+            '<div><div class="_no-spacing_10ku5_31" data-module="">'
+            '<p class="_paragraph_10ku5_2"><span><span>2024年诺贝尔物理学奖 - 百度百科</span></span></p>'
+            '</div></div></a></h3>'
+            '<div class="player-container_2pzS2" style="display: none;">'
+            '<div class="cos-image-background" style="background-image: url(https://gimg3.baidu.com/topone/src='
+        )
+        out = dbg.parse_baidu_results(html)
+        self.assertIn("2024年诺贝尔物理学奖 - 百度百科", out)
+        self.assertIn("http://www.baidu.com/link?url=U7irk", out)
+        self.assertNotIn("扫码下载", out)
+        self.assertNotIn("gimg3", out)
+        self.assertNotIn("cos-image-background", out)
+
+    def test_parse_baidu_results_mu_real_url_and_junk(self):
+        html = (
+            '<h3 class="t"><a href="http://www.baidu.com/link?url=ghi789">查看更多</a></h3>'
+            '<div class="result c-container" mu="https://baijiahao.baidu.com/s?id=123">'
+            '<h3 class="t"><a href="http://www.baidu.com/link?url=abc123">真实标题</a></h3>'
+            '<div class="result c-container" mu="https://example.com/real-page">'
+            '<h3 class="t"><a href="http://www.baidu.com/link?url=jkl">相关搜索标题</a></h3>')
+        out = dbg.parse_baidu_results(html)
+        self.assertIn("https://example.com/real-page", out)
+        self.assertNotIn("查看更多", out)
+        self.assertNotIn("相关搜索", out)
+
+    def test_parse_baidu_results_dict_module_filtered(self):
+        # 词典模块结果（汉字释义/汉典/单字百科条目）必须被过滤，真实结果保留
+        html = (
+            '<h3 class="t"><a href="https://baike.baidu.com/item/%E4%B8%87/34357">万 基本解释：字_百度百科</a></h3>'
+            '<h3 class="t"><a href="https://www.zdic.net/hans/%E4%B8%87">万 wàn - 汉典</a></h3>'
+            '<h3 class="t"><a href="https://baike.baidu.com/item/%E4%B8%87%E4%BB%99%E9%80%90%E9%B9%BF">万仙逐鹿 - 百度百科</a></h3>'
+            '<h3 class="t"><a href="http://www.baidu.com/link?url=real1">万仙逐鹿 官网 6月2日测试开启</a></h3>')
+        out = dbg.parse_baidu_results(html)
+        self.assertNotIn("基本解释", out)
+        self.assertNotIn("汉典", out)
+        self.assertIn("万仙逐鹿 - 百度百科", out)
+        self.assertIn("万仙逐鹿 官网 6月2日测试开启", out)
+
+    def test_parse_360_results(self):
+        html = (
+            '<li class="res-list" data-result-type="richsum" data-result-pos="2">'
+            '<h3 class="res-title"><a href="https://www.so.com/link?m=xxx" '
+            'data-mdurl="https://www.36kr.com/p/2984887388856320" target="_blank">'
+            '<em>2024年诺贝尔物理学奖得主</em>辛顿:一场竞拍开启的AI新时代-36氪</a></h3>'
+            '<div class="res-comm-con"><p></p><span class="g-c-gray">2024年10月9日</span></div></li>')
+        out = dbg.parse_360_results(html)
+        self.assertIn("辛顿:一场竞拍开启的AI新时代-36氪", out)
+        self.assertIn("https://www.36kr.com/p/2984887388856320", out)
+
+    def test_parse_toutiao_results(self):
+        html = (
+            '<a class="l-view block l-text l-header l-card-title">'
+            '<em>2024年诺贝尔物理学奖</em>揭晓_澎湃新闻</a>'
+            '<a href="/search/jump?aid=1455&jtoken=abc&url=https%3A%2F%2Farticle.zlink.toutiao.com%2FJ4dQM'
+            '%3Falert%3D0%26h5_url%3Dhttps%253A%252F%252Fm.thepaper.cn%252FnewsDetail_forward_28965861">'
+            '</a>')
+        out = dbg.parse_toutiao_results(html)
+        self.assertIn("揭晓_澎湃新闻", out)
+        self.assertIn("https://m.thepaper.cn/newsDetail_forward_28965861", out)
+
+    def test_normalize_answer_chinese_date(self):
+        self.assertEqual(dbg.normalize_answer("1969年4月10日", ""), "1969-04-10")
+        self.assertEqual(dbg.normalize_answer("2024年12月1日", ""), "2024-12-01")
+
+    def test_normalize_answer_fullwidth_comma(self):
+        self.assertEqual(dbg.normalize_answer("蒋斌，董柯平", ""), "蒋斌,董柯平")
+        self.assertEqual(dbg.normalize_answer("90, 2024年11月9日", ""), "90, 2024-11-09")
+
+    def test_looks_like_cipher(self):
+        self.assertTrue(dbg.looks_like_cipher("密文任务：\n" + "QUJD" * 80))
+        self.assertFalse(dbg.looks_like_cipher("求 19 与 23 的和。"))
+
+    def test_fetch_url_json(self):
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        class H(BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = ('{"code":0,"data":{"title":"测试视频标题","desc":"这是简介",'
+                        '"owner":{"name":"up主甲"}}}').encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        srv = HTTPServer(("127.0.0.1", 0), H)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        old_stop = dbg.HARD_STOP
+        dbg.HARD_STOP = time.time() + 30
+        try:
+            out = dbg.tool_fetch_url({"url": "http://127.0.0.1:%d/api" % srv.server_address[1]})
+            self.assertIn("测试视频标题", out)
+            self.assertIn("这是简介", out)
+            self.assertIn("up主甲", out)
+            self.assertNotIn('"code"', out)
+        finally:
+            srv.shutdown()
+            dbg.HARD_STOP = old_stop
+
+    def test_fetch_url_html_links_and_tail(self):
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        class H2(BaseHTTPRequestHandler):
+            def do_GET(self):
+                # 长导航 + 列表项在页面后部（模拟高校通知列表页）
+                body = ("<html><body><nav><a href='http://x/nav1'>导航一</a></nav>"
+                        "<p>" + "导航填充" * 900 + "</p>"
+                        "<a href='/notice/1.htm'>2024-09-02 关于开学的通知</a>"
+                        "<a href='/notice/2.htm'>2024-09-15 关于选课的通知</a>"
+                        "</body></html>").encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        srv = HTTPServer(("127.0.0.1", 0), H2)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        old_stop = dbg.HARD_STOP
+        dbg.HARD_STOP = time.time() + 30
+        try:
+            out = dbg.tool_fetch_url({"url": "http://127.0.0.1:%d/page" % srv.server_address[1]})
+            self.assertIn("[链接]", out)
+            self.assertIn("2024-09-02 关于开学的通知", out)
+            self.assertIn("http://127.0.0.1:%d/notice/1.htm" % srv.server_address[1], out)
+            self.assertNotIn("导航一", out, "nav 链接应被剔除")
+        finally:
+            srv.shutdown()
+            dbg.HARD_STOP = old_stop
+
+    def test_write_usage_file(self):
+        d = tempfile.mkdtemp(prefix="dbgtest_")
+        try:
+            dbg._USAGE = {"prompt_tokens": 111, "completion_tokens": 22, "calls": 3}
+            dbg.write_usage_file(d)
+            with open(os.path.join(d, "dbg_usage.jsonl"), encoding="utf-8") as f:
+                line = f.read().strip()
+            self.assertIn("111", line)
+            self.assertIn("22", line)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+            dbg._USAGE = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0}
+
     def test_normalize_answer_strips_bold(self):
         self.assertEqual(dbg.normalize_answer("**42**", ""), "42")
         self.assertEqual(dbg.normalize_answer("**Ivy League sizes**: 5076, 373", ""),
                          "Ivy League sizes: 5076, 373")
+
+    def test_extract_prompt_candidates(self):
+        raw = ('cmd /c "C:\\x\\dbg.bat" --baseurl http://x --key k prompt '
+               '# 密文任务\n\nU29tZSBtYXRlcmlhbA==\n\n问：请解密。')
+        cands = dbg._extract_prompt_candidates(raw)
+        self.assertEqual(len(cands), 1)
+        self.assertIn('# 密文任务', cands[0])
+        self.assertIn('U29tZSBtYXRlcmlhbA==', cands[0])
+        self.assertIn('问：请解密。', cands[0])
+        # 引号包裹时去除引号
+        self.assertEqual(dbg._extract_prompt_candidates(
+            'dbg.bat --baseurl x --key k prompt "single line question"')[0],
+            "single line question")
+        # 无 prompt 关键字
+        self.assertEqual(dbg._extract_prompt_candidates("python -m unittest"), [])
+
+    def test_recover_full_prompt_guards(self):
+        # 非 Windows 或取不到父进程命令行时原样返回 argv 结果
+        q = "# 密文任务\n\n材料"
+        if os.name != "nt":
+            self.assertEqual(dbg.recover_full_prompt(q, "u", "k"), ("u", "k", q))
+        self.assertEqual(dbg.recover_full_prompt("", "", ""), ("", "", ""))
+
+    def test_extract_prompt_candidates_special_chars(self):
+        # 括号/引号/&/^/换行都必须原样保留在候选中
+        raw = ('cmd /c "C:\\x\\dbg.bat" --baseurl http://x --key k prompt '
+               '根据材料(1)回答问题 & A ^ B "引号" 内容')
+        cands = dbg._extract_prompt_candidates(raw)
+        self.assertEqual(len(cands), 1)
+        self.assertIn('根据材料(1)回答问题 & A ^ B "引号" 内容', cands[0])
 
 
 # ---------------------------------------------------------------- 集成测试
@@ -523,6 +715,96 @@ class TestEndToEnd(unittest.TestCase):
         finally:
             server.shutdown()
             shutil.rmtree(wd2, ignore_errors=True)
+
+    def test_multiline_prompt_recovered_via_cmd(self):
+        """多行题目经 cmd.exe 在换行处被截断时，Agent 必须从父进程原始命令行恢复完整题目。"""
+        bat = os.path.join(BASE, "dbg.bat")
+        self.assertFalse(" " in bat, "本测试假定项目路径不含空格")
+        server, state, port = serve(os.path.join(SCEN, "qa_answer_file.json"))
+        wd = tempfile.mkdtemp(prefix="dbgtest_")
+        try:
+            env = os.environ.copy()
+            for v in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY"):
+                env.pop(v, None)
+            env["NO_PROXY"] = "127.0.0.1,localhost"
+            env["DBG_BUDGET"] = "25"
+            question = ("# 密文任务\n\nU29tZSBtYXRlcmlhbCBsaW5lMQpMaW5lMg==\n\n"
+                        "问：请解密材料并输出明文。")
+            cmd = ('"%s" --baseurl http://127.0.0.1:%d/v1 --key test-key prompt %s'
+                   % (bat, port, question))
+            p = subprocess.run(cmd, shell=True, cwd=wd, env=env,
+                               capture_output=True, timeout=60)
+            self.assertEqual(p.returncode, 0,
+                             "stderr=%r" % p.stderr.decode("utf-8", "replace")[:500])
+            data = parse_result(p.stdout.decode("utf-8"))
+            self.assertEqual(data["answer"], "42")
+            first = state.calls[0]["first_user_text"]
+            self.assertIn("U29tZSBtYXRlcmlhbCBsaW5lMQpMaW5lMg==", first,
+                          "完整题目必须到达模型（换行后的内容不得丢失）")
+            self.assertIn("问：请解密材料并输出明文。", first)
+            with open(data["trace"], encoding="utf-8") as f:
+                trace_text = f.read()
+            self.assertIn("U29tZSBtYXRlcmlhbCBsaW5lMQpMaW5lMg==", trace_text,
+                          "轨迹必须记录完整题目")
+        finally:
+            server.shutdown()
+            shutil.rmtree(wd, ignore_errors=True)
+
+    def test_special_chars_prompt_via_cmd(self):
+        """题目含括号等特殊字符时（官方第 7 题 exit 255 根因），
+        bat 不再经 cmd 转发题目，Agent 必须从父进程原始命令行恢复完整题目。"""
+        bat = os.path.join(BASE, "dbg.bat")
+        self.assertFalse(" " in bat, "本测试假定项目路径不含空格")
+        server, state, port = serve(os.path.join(SCEN, "qa_answer_file.json"))
+        wd = tempfile.mkdtemp(prefix="dbgtest_")
+        try:
+            env = os.environ.copy()
+            for v in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY"):
+                env.pop(v, None)
+            env["NO_PROXY"] = "127.0.0.1,localhost"
+            env["DBG_BUDGET"] = "25"
+            question = "根据材料(1)回答问题：答案是什么？"
+            cmd = ('"%s" --baseurl http://127.0.0.1:%d/v1 --key test-key prompt %s'
+                   % (bat, port, question))
+            p = subprocess.run(cmd, shell=True, cwd=wd, env=env,
+                               capture_output=True, timeout=60)
+            self.assertEqual(p.returncode, 0,
+                             "stderr=%r" % p.stderr.decode("utf-8", "replace")[:500])
+            data = parse_result(p.stdout.decode("utf-8"))
+            self.assertEqual(data["answer"], "42")
+            first = state.calls[0]["first_user_text"]
+            self.assertIn("根据材料(1)回答问题：答案是什么？", first,
+                          "含括号的完整题目必须到达模型")
+        finally:
+            server.shutdown()
+            shutil.rmtree(wd, ignore_errors=True)
+
+    def test_exe_launcher_hostile_chars(self):
+        """dbg.exe 原生启动器：| & 等 cmd 致命字符也必须完整到达模型。"""
+        exe = os.path.join(BASE, "dbg.exe")
+        self.assertTrue(os.path.isfile(exe), "需要先 gcc 编译 dbg.exe")
+        server, state, port = serve(os.path.join(SCEN, "qa_answer_file.json"))
+        wd = tempfile.mkdtemp(prefix="dbgtest_")
+        try:
+            env = os.environ.copy()
+            for v in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY"):
+                env.pop(v, None)
+            env["NO_PROXY"] = "127.0.0.1,localhost"
+            env["DBG_BUDGET"] = "25"
+            question = "a | b & c (1) 的答案是多少？"
+            cmd = ('"%s" --baseurl http://127.0.0.1:%d/v1 --key test-key prompt %s'
+                   % (exe, port, question))
+            p = subprocess.run(cmd, cwd=wd, env=env, capture_output=True, timeout=60)
+            self.assertEqual(p.returncode, 0,
+                             "stderr=%r" % p.stderr.decode("utf-8", "replace")[:500])
+            data = parse_result(p.stdout.decode("utf-8"))
+            self.assertEqual(data["answer"], "42")
+            first = state.calls[0]["first_user_text"]
+            self.assertIn("a | b & c (1) 的答案是多少？", first,
+                          "含 | 与 & 的完整题目必须到达模型")
+        finally:
+            server.shutdown()
+            shutil.rmtree(wd, ignore_errors=True)
 
 
 if __name__ == "__main__":

@@ -110,6 +110,7 @@ def make_handler(state, scenario, expected_key):
                 with state.lock:
                     last_tool = None
                     has_image = False
+                    first_user_text = ""
                     for m in req.get("messages", []):
                         c = m.get("content")
                         if isinstance(c, list):
@@ -120,6 +121,8 @@ def make_handler(state, scenario, expected_key):
                             last_tool = m.get("name")
                         elif m.get("role") == "assistant" and m.get("tool_calls"):
                             last_tool = (m["tool_calls"][-1].get("function") or {}).get("name")
+                        if not first_user_text and m.get("role") == "user" and isinstance(c, str):
+                            first_user_text = c[:2000]
                 step = pick_step(scenario, call_no, last_tool, has_image)
                 resp = step.get("respond", {"content": "默认答案"})
                 delay = float(resp.get("delay", 0))
@@ -134,6 +137,7 @@ def make_handler(state, scenario, expected_key):
                          "max_tokens": req.get("max_tokens"),
                          "last_tool": last_tool,
                          "has_image": has_image,
+                         "first_user_text": first_user_text,
                          "status": code,
                          "responded_tool_calls": False,
                          "responded_content": False}

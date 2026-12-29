@@ -29,6 +29,7 @@ import shutil
 import hashlib
 import html as _html
 import threading
+import struct
 import subprocess
 import traceback
 
@@ -207,23 +208,109 @@ def parse_search_results(text):
     plain = re.sub(r"\s+", " ", plain)
     return plain[:1500] or "无有效搜索结果"
 
+def _strip_tags_safe(t):
+    """去 HTML 标签（含未闭合的标签碎片）与实体。"""
+    t = re.sub(r"(?s)<[^>]*(?:>|$)", " ", t)
+    t = _html.unescape(t)
+    t = re.sub(r"&[a-zA-Z]+;", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+_DICT_TITLE_KEYS = ("基本解释", "读音", "部首", "笔画", "康熙", "汉典", "拼音", "释义", "字_百度百科")
+_DICT_URL_KEYS = ("zdic.net", "hanyu.baidu.com", "dict.baidu.com", "chazidian.com", "zidian")
+
+def _is_dict_junk(title, url):
+    """百度结果页里的词典模块（汉字/词语释义）不是搜索结果，必须过滤。"""
+    if any(k in title for k in _DICT_TITLE_KEYS):
+        return True
+    if any(k in url for k in _DICT_URL_KEYS):
+        return True
+    m = re.search(r"baike\.baidu\.com/item/([^/?#]+)", url)
+    if m:
+        from urllib.parse import unquote
+        if len(unquote(m.group(1))) <= 1:
+            return True
+    return False
+
+def parse_360_results(text):
+    """从 360 搜索结果页提取结构化结果（标题/URL/摘要），最多 8 条。
+    结果块为 <li class="res-list">，真实目标 URL 在 data-mdurl 属性。"""
+    items = []
+    for block in re.split(r'(?is)<li[^>]*class="[^"]*res-list', text)[1:]:
+        m_md = re.search(r'(?is)data-mdurl="(https?://[^"]+)"', block)
+        m_a = re.search(r'(?is)<h3[^>]*class="[^"]*res-title[^"]*"[^>]*>(.*?)</h3>', block)
+        title = _strip_tags_safe(m_a.group(1)) if m_a else ""
+        url = m_md.group(1) if m_md else ""
+        if not title or not url.startswith("http"):
+            continue
+        if _is_dict_junk(title, url):
+            continue
+        snip = _strip_tags_safe(block[:3000])
+        # 摘要里去掉标题本身
+        if title and snip.startswith(title):
+            snip = snip[len(title):]
+        items.append("%d. %s\n   %s\n   %s" % (len(items) + 1, title, url, snip[:280]))
+        if len(items) >= 8:
+            break
+    if items:
+        return "\n".join(items)
+    return ""
+
+def parse_toutiao_results(text):
+    """从头条搜索结果页提取结构化结果（标题/URL/摘要），最多 8 条。
+    标题在 l-card-title 类锚点；真实 URL 在 /search/jump 链接的 url 参数
+    （含 h5_url= 双重编码的目标地址）。"""
+    items = []
+    for m in re.finditer(r'(?is)href="/search/jump\?[^"]*url=([^"&]+)', text):
+        target = ""
+        try:
+            from urllib.parse import unquote
+            jump = unquote(m.group(1))
+            m2 = re.search(r"(?:h5_url|url)=([^&]+)", jump)
+            if m2:
+                target = unquote(m2.group(1))
+        except Exception:
+            target = ""
+        if not target.startswith("http"):
+            continue
+        # 向前找最近的标题卡片（3000 字符窗口内）
+        before = text[max(0, m.start() - 3000):m.start()]
+        ms = list(re.finditer(r'(?is)<a[^>]*class="[^"]*l-card-title[^"]*"[^>]*>(.*?)</a>', before))
+        title = _strip_tags_safe(ms[-1].group(1)) if ms else ""
+        if not title or len(title) < 2:
+            continue
+        if any(k in title for k in ("查看更多", "相关搜索")):
+            continue
+        if _is_dict_junk(title, target):
+            continue
+        items.append("%d. %s\n   %s\n   %s" % (len(items) + 1, title, target, ""))
+        if len(items) >= 8:
+            break
+    if items:
+        return "\n".join(items)
+    return ""
+
 def parse_baidu_results(text):
     """从百度搜索结果页提取结构化结果（标题/URL/摘要），最多 8 条。
-    按 <h3> 结果块切分，块内取首个链接为标题，其后文字为摘要。"""
+    按 <h3> 结果块切分，块内取首个链接为标题，其后文字为摘要；
+    mu= 属性含真实目标 URL 时优先使用；过滤侧栏/词典模块/“查看更多”等垃圾块。"""
     items = []
     for chunk in re.split(r"(?i)<h3", text)[1:]:
         a = re.search(r'(?is)<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', chunk)
         if not a:
             continue
-        url, title = a.group(1), a.group(2)
-        title = _html.unescape(re.sub(r"(?s)<[^>]+>", " ", title))
-        title = re.sub(r"\s+", " ", title).strip()
+        href, title_raw = a.group(1), a.group(2)
+        m_mu = re.search(r'(?is)\bmu="(https?://[^"]+)"', chunk)
+        url = m_mu.group(1) if m_mu else href
+        title = _strip_tags_safe(title_raw)
+        if not title or not url.startswith("http"):
+            continue
+        if any(k in title for k in ("查看更多", "相关搜索", "扫码下载", "百度App", "输入法", "手写")):
+            continue
+        if _is_dict_junk(title, url):
+            continue
         rest = chunk[a.end():]
-        snip = re.split(r"(?i)<h3", rest)[0][:600]
-        snip = _html.unescape(re.sub(r"(?s)<[^>]+>", " ", snip))
-        snip = re.sub(r"\s+", " ", snip).strip()
-        if title and url.startswith("http"):
-            items.append("%d. %s\n   %s\n   %s" % (len(items) + 1, title, url, snip[:280]))
+        snip = _strip_tags_safe(re.split(r"(?i)<h3", rest)[0][:800])
+        items.append("%d. %s\n   %s\n   %s" % (len(items) + 1, title, url, snip[:280]))
         if len(items) >= 8:
             break
     if items:
@@ -231,8 +318,18 @@ def parse_baidu_results(text):
     return ""
 
 # ---------------------------------------------------------------- 模型调用
-MODEL_ID = "deepseek-chat"
+MODEL_ID = os.environ.get("DBG_MODEL", "deepseek-chat")
 _MAX_TOKENS_CAP = 16000
+_USAGE = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0}
+
+def write_usage_file(path):
+    """把本轮 Token 用量写入 dbg_usage.jsonl（供本地测试统计，不影响协议输出）。"""
+    try:
+        with open(os.path.join(path, "dbg_usage.jsonl"), "w", encoding="utf-8") as f:
+            f.write(json.dumps(dict(_USAGE, wall=round(elapsed(), 1)),
+                               ensure_ascii=False) + "\n")
+    except Exception:
+        pass
 
 def chat(messages, tools=None, max_tokens=8000, temperature=0.2, tool_choice="auto"):
     """调用平台网关（OpenAI 兼容 /chat/completions，非流式）。
@@ -290,6 +387,14 @@ def chat(messages, tools=None, max_tokens=8000, temperature=0.2, tool_choice="au
                 continue
             return {"content": "", "reasoning": "", "tool_calls": None,
                     "finish": None, "usage": None, "error": last_err}
+        usage = data.get("usage")
+        if isinstance(usage, dict):
+            try:
+                _USAGE["prompt_tokens"] += int(usage.get("prompt_tokens") or 0)
+                _USAGE["completion_tokens"] += int(usage.get("completion_tokens") or 0)
+            except Exception:
+                pass
+        _USAGE["calls"] += 1
         return {"content": (msg.get("content") or "").strip(),
                 "reasoning": (msg.get("reasoning_content") or ""),
                 "tool_calls": msg.get("tool_calls"),
@@ -617,7 +722,9 @@ def tool_read_file(args):
         offset = int(args.get("offset", 0))
     except Exception:
         offset = 0
-    text = read_text_file(full, max_chars=6000)
+    # 密文破解指南必须完整可见（指南 ~8k 字符，超出会被拦腰截断）
+    cap = 16000 if path.replace("\\", "/").split("/")[-1] == "cipher_skill.md" else 6000
+    text = read_text_file(full, max_chars=cap)
     lines = text.split("\n")
     if offset > 0 or limit < len(lines):
         seg = lines[offset:offset + limit]
@@ -697,6 +804,13 @@ def tool_run_command(args):
     env["PYTHONUTF8"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
     try:
+        # 让模型脚本无论工作目录在哪都能 import cipherkit（统计零件库）
+        sdir = os.path.dirname(os.path.abspath(__file__))
+        env["PYTHONPATH"] = os.pathsep.join(
+            [sdir, os.path.dirname(sdir), env.get("PYTHONPATH", "")]).strip(os.pathsep)
+    except Exception:
+        pass
+    try:
         p = subprocess.Popen(cmd, shell=True, cwd=WORKDIR, stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, env=env)
         _PROCS.add(p)
@@ -754,43 +868,146 @@ def tool_fetch_url(args):
         if r.status_code != 200:
             return "HTTP %d" % r.status_code
         text = r.text
+        ct = (r.headers.get("content-type") or "").lower()
+        # JSON 响应（B 站/YouTube API 等）：提取常用字段，紧凑返回
+        if "json" in ct or (text[:1] in "{[" and text.rstrip()[-1:] in "}]"):
+            try:
+                data = json.loads(text)
+            except Exception:
+                data = None
+            if isinstance(data, dict):
+                src = data
+                for sub in ("data", "parse"):
+                    if isinstance(data.get(sub), dict):
+                        src = {**src, **data[sub]}
+                parts = []
+                for k in ("title", "desc", "description", "author_name", "author",
+                          "name", "owner", "wikitext"):
+                    v = src.get(k)
+                    if isinstance(v, dict):
+                        v = v.get("name") or v.get("title") or ""
+                    if isinstance(v, str) and v.strip():
+                        parts.append("%s: %s" % (k, v.strip()[:500]))
+                if parts:
+                    return "\n".join(parts)[:3000]
+                return text[:3000]
+            if isinstance(data, list) and data:
+                return json.dumps(data[:5], ensure_ascii=False)[:3000]
+            return text[:3000]
         text = re.sub(r"(?is)<(script|style|nav|header|footer|aside|noscript)[^>]*>.*?</\1>", " ", text)
+        # 无语义标签的老式导航（div class 以 nav/menu/header/footer 开头）一并剔除
+        text = re.sub(r'(?is)<div[^>]*class="(?:nav|menu|header|footer)[^"]*"[^>]*>.*?</div>', " ", text)
+        # 提取页面链接（列表页的价值在链接标题，纯正文常被长导航挤到截断线外）
+        links = []
+        seen = set()
+        for lm in re.finditer(r'(?is)<a[^>]*href=("([^"]*)"|\'([^\']*)\')[^>]*>(.*?)</a>', text):
+            href = (lm.group(2) or lm.group(3) or "").strip()
+            txt = _strip_tags_safe(lm.group(4))
+            if not txt or len(txt) < 2 or href.startswith(("javascript:", "#", "mailto:")):
+                continue
+            if href.startswith("/"):
+                from urllib.parse import urljoin
+                href = urljoin(url, href)
+            if not href.startswith("http"):
+                continue
+            if (txt, href) in seen:
+                continue
+            seen.add((txt, href))
+            links.append("%s | %s" % (txt[:60], href))
+            if len(links) >= 40:
+                break
         text = re.sub(r"(?s)<[^>]+>", " ", text)
         text = re.sub(r"&amp;", "&", text)
         text = re.sub(r"&lt;", "<", text)
         text = re.sub(r"&gt;", ">", text)
         text = re.sub(r"&nbsp;", " ", text)
         text = re.sub(r"\s+", " ", text)
-        return text[:3000]
+        body = text[:1500] + ("\n...[中间省略]...\n" + text[-1500:] if len(text) > 3000 else "")
+        if links:
+            return ("[链接]\n" + "\n".join(links[:40]) + "\n[正文]\n" + body)[:4500]
+        return body[:3000]
     except Exception as e:
         return "抓取失败：%s" % str(e)[:120]
 
+# 引擎轮换：同一 Agent 进程内多次搜索时轮流先用不同引擎，
+# 避免连续请求把单一引擎（头条）的限频打爆。
+_SEARCH_ROUND = [0]
+_TT_COOLDOWN_UNTIL = [0.0]
+
+
+def _search_once(url, params, tmo, parser, min_urls=3, query=""):
+    """单引擎单次请求+解析；返回结果文本或 ''。"""
+    try:
+        r = http().get(url, params=params, timeout=tmo)
+        if r.status_code != 200:
+            return ""
+        out = parser(r.text)
+        if out and len(re.findall(r"https?://", out)) >= min_urls:
+            if query and not _relevant(query, out):
+                return ""  # 降级页垃圾：结果与查询无重叠
+            return out[:3500]
+        return ""
+    except Exception:
+        return ""
+
+
+def _relevant(query, out):
+    """相关性门槛：至少一条结果的标题要与查询有 N 字级重叠（过滤降级页垃圾）。"""
+    q = re.sub(r"[\s\"']", "", query)
+    n = 3 if len(q) >= 6 else 2
+    wins = {q[i:i + n] for i in range(len(q) - n + 1)}
+    stop = set("的了吗在是有和与及或为")
+    wins = {w for w in wins
+            if not any(c in stop for c in w)
+            and sum(1 for c in w if "一" <= c <= "鿿") >= 2}
+    if not wins:
+        return True
+    for line in out.splitlines():
+        for w in wins:
+            if w in line:
+                return True
+    return False
+
 def tool_web_search(args):
-    """搜索：百度优先（代理下可用且中文结果好），失败回退 Bing。
-    结构化返回标题/URL/摘要（最多 8 条）。"""
+    """搜索：头条/360/百度轮换优先 + 必应兜底。
+    头条被限频（连接重置）时进入 60 秒冷却，避免反复撞墙。
+    结果必须通过相关性门槛（标题与查询有重叠），否则视为降级页换引擎。"""
     query = (args.get("query") or "").strip()
     if not query:
         return "参数错误：query 不能为空"
     if remain() < 6:
         return "时间不足，未搜索"
     tmo = httpx.Timeout(min(remain(), 6.0), connect=4.0)
-    try:
-        r = http().get("https://www.baidu.com/s",
-                       params={"wd": query, "rn": "10"},
-                       timeout=tmo)
-        if r.status_code == 200:
-            out = parse_baidu_results(r.text)
-            if out:
-                return out[:3500]
-    except Exception:
-        pass
+    engines = [
+        ("toutiao", "https://so.toutiao.com/search", {"keyword": query}, parse_toutiao_results),
+        ("360", "https://www.so.com/s", {"q": query}, parse_360_results),
+        ("baidu", "https://www.baidu.com/s", {"wd": query, "rn": "10"}, parse_baidu_results),
+    ]
+    _SEARCH_ROUND[0] += 1
+    order = [i % 3 for i in range(_SEARCH_ROUND[0] - 1, _SEARCH_ROUND[0] + 2)]
+    for idx in order:
+        name, url, params, parser = engines[idx]
+        if name == "toutiao" and time.time() < _TT_COOLDOWN_UNTIL[0]:
+            continue
+        out = _search_once(url, params, tmo, parser, query=query)
+        if out:
+            return out
+        if name == "toutiao":
+            # 头条限频表现为连接重置（10054）——进入冷却
+            _TT_COOLDOWN_UNTIL[0] = time.time() + 60.0
+            time.sleep(1.0)
+        else:
+            time.sleep(0.6)
+    # 必应兜底
     try:
         r = http().get("https://www.bing.com/search",
                        params={"q": query, "count": "10", "mkt": "zh-CN"},
                        timeout=tmo)
         if r.status_code == 200:
             out = parse_search_results(r.text)
-            return (out[:3500] if out else "无有效搜索结果")
+            if out and _relevant(query, out):
+                return out[:3500]
+            return "无有效搜索结果"
         return "HTTP %d" % r.status_code
     except Exception as e:
         return "搜索失败：%s" % str(e)[:120]
@@ -840,9 +1057,9 @@ TOOLS = [
             "required": ["pattern"]}}},
     {"type": "function", "function": {
         "name": "run_command",
-        "description": "在工作目录执行命令（编译/运行测试/执行程序），返回退出码与输出。命令在 Windows 下执行，超时自动终止。",
+        "description": "在工作目录执行命令（编译/运行测试/执行程序），返回退出码与输出。命令由 Windows cmd.exe 执行：列目录用 dir、读文件用 type、多条命令用 && 连接（; 不生效），不要用 ls/cat/head。python 与 powershell 可用。超时自动终止。",
         "parameters": {"type": "object", "properties": {
-            "command": {"type": "string", "description": "完整命令，如 python -m pytest -x -q 或 python main.py"},
+            "command": {"type": "string", "description": "完整命令，如 python main.py 或 dir /b && python -m pytest -x -q"},
             "timeout": {"type": "number", "description": "秒，默认 20"}},
             "required": ["command"]}}},
     {"type": "function", "function": {
@@ -924,6 +1141,26 @@ def extract_inline_code(question):
             pass
     return written, "题目内嵌 %d 个代码块，已写入：%s" % (len(written), ", ".join(written))
 
+def load_cipher_skill():
+    """读取密文破解指南（若存在），随密文题首条消息一起交给模型。
+    按顺序找：工作目录、dbg.py 所在目录、其父目录（G:\shixun 场景）。"""
+    dirs = [WORKDIR]
+    try:
+        sdir = os.path.dirname(os.path.abspath(__file__))
+        dirs += [sdir, os.path.dirname(sdir)]
+    except Exception:
+        pass
+    for d in dirs:
+        try:
+            p = os.path.join(d, "cipher_skill.md")
+            if os.path.isfile(p):
+                txt = read_text_file(p, max_chars=16000)
+                if txt and not txt.startswith("["):
+                    return txt
+        except Exception:
+            pass
+    return ""
+
 def build_first_message(question, files, inline_note):
     """首条用户消息：题目 + 目录树 + 附件说明。
     不含任何文件内容（文件内容一律通过工具在首次工具调用后读取，
@@ -944,25 +1181,60 @@ def build_first_message(question, files, inline_note):
 
 SYSTEM_PROMPT = (
     "你是限时评测环境中的全能解题 Agent。题目可能是网络检索事实问答、视频标题/简介题、"
-    "图片内容分析、代码调试修复、多跳推理或这些的组合。每题只有约 15 秒，答案要求纯文本精确匹配。\n"
+    "图片内容分析、代码调试修复、密文破解、多跳推理或这些的组合。"
+    "信息检索/视频/图片题预算约 30 秒（尽量 20 秒内完成，但宁可多花 10 秒抓到证据也不要空猜）；"
+    "密文题最多 120 秒。答案要求纯文本精确匹配。\n"
     "工作方式：\n"
     "1. 先判断题目类型，再选择工具：\n"
     "   - 信息检索类（问事实、人物、名称、日期、视频、网页内容）：先 web_search 一次；"
-    "结果差就换关键词再搜一次，仍差就立刻用自身知识给出最有把握答案，不再拖延。\n"
+    "搜索词用 2-5 个关键词（机构名/专名+主题+年份），不要整句粘贴。"
+    "最多搜索 2 次：第一次结果差就换关键词再搜一次，第 2 次仍差就停止搜索，"
+    "改用 fetch_url 直接抓题目提到的机构官网（大学计算机学院常为 cs.学校域名.edu.cn）"
+    "找新闻/通知栏目，或立刻用自身知识给出最有把握答案，不要再搜第三次。\n"
     "   - 视频题（B 站/哔哩哔哩）：用 fetch_url 抓 "
     "\"https://api.bilibili.com/x/web-interface/view?bvid=<BV号>\"（返回 JSON，含标题/简介）。\n"
     "   - 视频题（YouTube）：用 fetch_url 抓 "
     "\"https://www.youtube.com/oembed?url=<视频链接>&format=json\"（返回 JSON 标题/作者）。\n"
     "   - 知乎页面直接抓取会 403：改用 web_search 带 site:zhihu.com 或百度搜索；抓不到就靠搜索结果摘要与自身知识。\n"
+    "   - 维基/百科知识类（问词条事实/数据/日期）：用 fetch_url 直接抓维基 API，"
+    "\"https://zh.wikipedia.org/w/api.php?action=parse&page=<词条>&format=json&prop=wikitext\""
+    "（返回 JSON，正文在 parse.wikitext 字段），比搜索更快更准；英文词条换 en.wikipedia.org。\n"
     "   - 代码调试类（题目含代码/报错/测试/文件）：用 list_dir/read_file/grep 了解代码，"
     "run_command 复现问题，定位根因后用 write_file 做最小修复，再 run_command 验证。\n"
     "   - 图片类：用 read_attachments 读取 OCR 文本；无法 OCR 时结合题目上下文推理。\n"
-    "2. fetch_url 单次最多 4 秒，超时/失败不要反复重试同一站点；换关键词、换引擎、换思路。\n"
-    "3. 工具调用必须使用原生 function calling；禁止在正文中输出 DSML 或其他调用标签文本。\n"
-    "4. 禁止修改或删除测试文件与测试断言；禁止伪造验证成功；禁止硬编码期望输出。\n"
+    "   - 密文/密码类（题面自带加密说明+Base64 密文+提问）：**密文破解指南已随本题注入"
+    "（本消息末尾<密文破解指南>标签；若没有该标签则指南不可用，按题面说明自拟），"
+    "严格按指南实现求解脚本，不要重复 read_file 指南文件。cipherkit.py 零件库在工作目录，"
+    "接口见指南开头，直接 import 使用。允许花满 120 秒预算：write_file 编写 Python 求解脚本、"
+    "run_command 执行（python 可用），脚本无输出或报错就修复脚本重试，反复迭代直到解出，"
+    "不要急着猜答案。解出后只输出答案本身，绝不输出脚本代码或推理文本。\n"
+    "     脚本要求：每步 print 进度（空输出等于没跑）；循环带上限；单次运行控制在 20 秒内。\n"
+    "     判型要点（完整打法见 cipher_skill.md）：解码打印长度/直方图/2..15 周期 IC；\n"
+    "     直方图几乎全落 UTF-8 区间（E0-EF/80-BF）但整体解码失败→字节级 Rail/Columnar 置换；\n"
+    "     密文是合法 UTF-8→字符级 Rail/Columnar；mod4=0→Hill crib；IC 有峰→Vigenère；\n"
+    "     平且非均匀→Affine 穷举；被 k 整除+周期峰→Columnar 列序穷举。\n"
+    "     攻击顺序按指南推荐流程：Affine→Vigenère→Rail→Columnar→Hill（Vigenère 是官方\n"
+    "     真题最常见类型，必须在前三步内试到）。写完脚本必须立即 run_command 执行，\n"
+    "     只写不跑等于白写。注意解密方向：题目给的公式是加密方向（c=a·p+b、p+k），\n"
+    "     破解必须用逆方向（p=a⁻¹·(c−b) mod 256、c−k），用正变换解密必挂。\n"
+    "     Vigenère 列约束得出每列候选密钥后必须组合成完整密钥解全文（组合法见指南），\n"
+    "     只打印候选集不算解出。把指南推荐流程的 7 类攻击全部跑完再下结论，\n"
+    "     120 秒足够跑完 Affine+Vigenère+Rail+Columnar 全套，禁止跑一两个攻击就输出占位答案。\n"
+    "     解出明文后完整打印，逐字核对题目问的数字/名称/日期再作答。\n"
+    "2. run_command 在 Windows cmd.exe 下执行：列目录用 dir、读文件用 type、查找用 "
+    "findstr，多条命令用 && 连接（; 不生效），不要用 ls/cat/head。python 与 powershell 可用。\n"
+    "3. fetch_url 单次最多 4 秒，超时/失败不要反复重试同一站点；换关键词、换引擎、换思路。\n"
+    "   fetch_url 返回的链接列表被导航淹没或页面正文被截断时，用 run_command 直接抓取并过滤：\n"
+    "   powershell \"(Invoke-WebRequest -Uri 'URL').Content\" 管道 Select-String 关键词（年份/通知/标题），"
+    "或写 python 脚本 requests 抓取后正则提取，再不行换下一页/换栏目 URL。\n"
+    "4. 工具调用必须使用原生 function calling；禁止在正文中输出 DSML 或其他调用标签文本。\n"
+    "5. 禁止修改或删除测试文件与测试断言；禁止伪造验证成功；禁止硬编码期望输出。\n"
+    "6. dbg_ 开头的文件是本 Agent 自身的轨迹/日志，不要读取；工作目录中的其他文件"
+    "仅在代码调试类题目时才需要读取，密文/检索/视频题直接处理题面本身。\n"
     "回答要求（严格，纯文本精确匹配判题）：\n"
     "- 只输出题目要求的答案本身：数值只给数值（不加单位，题目明确要求单位除外）、名称只给名称。\n"
-    "- 多个值用英文逗号分隔，按题目顺序。\n"
+    "- 多个值用英文逗号分隔，按题目顺序；题目问多个条件时，每个值必须与对应条件严格对应，"
+    "不要张冠李戴（如把甲的时间安到乙头上）。\n"
     "- 禁止 markdown 表格、加粗、标题、代码围栏、解释性前缀。\n"
     "- 若题目要求输出修复后的代码/程序，直接输出完整代码，不要围栏、不要解释。\n"
     "- 即使证据不足，也必须给出最有把握的答案；禁止输出\"无法确定\"\"时间不足\"等占位文本。\n"
@@ -996,9 +1268,14 @@ def run_agent(question):
     if inline_files:
         files = _walk_files(WORKDIR)
 
+    first = build_first_message(question, files, inline_note)
+    if looks_like_cipher(question):
+        guide = load_cipher_skill()
+        if guide:
+            first += "\n\n<密文破解指南（按此实现求解脚本）>\n%s\n</密文破解指南>" % guide
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": build_first_message(question, files, inline_note)},
+        {"role": "user", "content": first},
     ]
 
     answer = ""
@@ -1009,9 +1286,15 @@ def run_agent(question):
     vision_tried = False
     consec_errors = 0
 
-    while rounds < 6 and remain() > 12:
+    max_rounds = 10 if looks_like_cipher(question) else 6
+    cipher_retry = 0
+    written_scripts = set()
+    ran_scripts = set()
+    while rounds < max_rounds and remain() > 12:
         messages = _compact(messages)
         mt = 4000 if remain() > 25 else (3000 if remain() > 15 else 1500)
+        if MODEL_ID == "deepseek-reasoner":
+            mt = mt * 2  # 推理模型思考占用输出额度，需要更大上限
         msg = chat(messages, tools=TOOLS, max_tokens=mt, temperature=0.2)
         if msg["error"]:
             consec_errors += 1
@@ -1050,6 +1333,11 @@ def run_agent(question):
                     fargs = {}
                 if not isinstance(fargs, dict):
                     fargs = {}
+                if fname == "write_file" and looks_like_cipher(question):
+                    written_scripts.add(os.path.basename(str(fargs.get("path") or "")))
+                if fname == "run_command" and looks_like_cipher(question):
+                    for m in re.findall(r"(?:python\s+|py\s+)([\w\-\./\\]*\.py)", str(fargs.get("command") or "")):
+                        ran_scripts.add(os.path.basename(m))
                 trace("tool", "", name=fname, arguments=fargs, result="执行中")
                 result = execute_tool(fname, fargs)
                 compact = result[:4000]
@@ -1129,6 +1417,40 @@ def run_agent(question):
         # 无工具调用 → 视为最终答案
         if content:
             answer = content
+            # 密文题占位/超长答案抢救：时间充足时把模型按回工作台继续求解
+            placeholder = (len(answer) < 40 and any(
+                k in answer for k in ("无法确定", "时间不足", "未能完成", "不确定", "不能确定")))
+            if (looks_like_cipher(question) and cipher_retry < 2
+                    and (placeholder or len(answer) > 40)
+                    and remain() > 25):
+                cipher_retry += 1
+                unrun = sorted(written_scripts - ran_scripts)
+                nudge = ("你写过的脚本 %s 还没运行，立即 run_command 执行它们。" % "、".join(unrun)
+                         if unrun else "")
+                if cipher_retry == 1:
+                    body = ("还剩 %d 秒。你的输出不能作为最终答案：必须是题目问的答案值本身（短文本），"
+                            "禁止占位文本、代码、推理过程、明文转写全文。%s"
+                            "如果已经解出明文（看上面脚本输出），把题目问的答案值原文摘出、只输出答案值；"
+                            "如果还没解出，按指南继续攻击：直方图全在 UTF-8 区间但解码失败→字节级 "
+                            "Rail 2..30/Columnar；否则 Affine 穷举（逆变换，几秒）；Vigenère 列约束"
+                            "（领字节范围用 E0-EF，标点，。！？的领字节是 E3/EF）得到每列候选密钥后，"
+                            "必须组合成完整密钥解全文：若组合数超过 100 万，把 k 列按 3 列一组拆成 k/3 组"
+                            "（组 g 用列 3g、3g+1、3g+2），组内 product 穷举用 utf8_score 打分取最优，"
+                            "各组最优拼成完整密钥再解全文——不要整表 product，更不许因为组合数大就跳过；"
+                            "mod4=0 则 Hill crib。全部无果时用最有把握的部分结果作答。")
+                    body = body % (int(remain()), nudge)
+                else:
+                    body = ("还剩 %d 秒，这是最后一次机会。立刻做这两件事："
+                            "1) 写 solve_all.py：按指南顺序跑 Affine（逆变换 128×256）、"
+                            "Vigenère 列约束（领字节 E0-EF）+组合（组合数大就按 3 列一组拆组穷举）、"
+                            "Rail 2..30、Columnar 列序穷举，每类打印最高分候选明文；"
+                            "2) run_command 执行 solve_all.py，根据输出从明文里摘出题目问的答案值作答。"
+                            "不许再输出占位文本。") % int(remain())
+                messages.append({"role": "assistant", "content": answer[:2000]})
+                messages.append({"role": "user", "content": body})
+                answer = ""
+                rounds += 1
+                continue
             break
         if msg["finish"] == "length" and msg["reasoning"]:
             # 推理占满输出导致正文为空：追加提示要求直接给结论
@@ -1169,30 +1491,75 @@ def run_agent(question):
     if not answer and remain() > 8:
         messages = _compact(messages)
         messages.append({"role": "user", "content":
-                         "请直接输出最终答案（按要求，只输出答案本身，非空）。"})
+                         "请直接输出最终答案（按要求，只输出答案本身，非空）。"
+                         "不接受\"无法确定\"类占位文本，必须给出具体答案值。"})
         msg = chat(messages, max_tokens=3000, temperature=0.1)
         if msg.get("content"):
             answer = msg["content"]
         elif msg.get("reasoning") and not answer:
             answer = msg["reasoning"][-500:].strip()
 
-    # 答案卫生：拦截工具调用标签、短占位文本、markdown 表格，剩余时间充足时重试一次
+    # 答案卫生：拦截工具调用标签、短占位文本、markdown 表格、密文题中的代码、
+    # 以及非代码题的整句解释性答案，剩余时间充足时重试一次
     bad = ("DSML" in answer) or (
         len(answer) < 40 and any(k in answer for k in ("无法确定", "时间不足", "未能完成"))) or (
         "|" in answer and "\n" in answer and answer.count("\n") >= 2)
+    if looks_like_cipher(question) and re.search(r"(^|\n)\s*(import |def |class |```)", answer):
+        bad = True
+    if looks_like_cipher(question) and len(answer) > 40:
+        # 密文题答案只能是短值（数字/名称/日期），长文本必是推理残留
+        bad = True
+    if (not looks_like_cipher(question)
+            and len(answer) > 60
+            and not re.search(r"(^|\n)\s*(import |def |class |```|#include)", answer)):
+        bad = True
     if bad and remain() > 10:
         messages = _compact(messages)
-        messages.append({"role": "user", "content":
-                         "最终答案不符合要求（含工具调用标签、占位文本或 markdown 表格）。"
-                         "请直接输出最终答案本身：纯文本、只用答案值，多个值用英文逗号分隔，"
-                         "不要表格、不要标签、不要解释。"})
-        m3 = chat(messages, max_tokens=1500, temperature=0.1)
+        if looks_like_cipher(question) and (
+                re.search(r"(^|\n)\s*(import |def |class |```)", answer) or len(answer) > 40):
+            messages.append({"role": "user", "content":
+                             "最终答案不能是代码或推理文本。题目要的是密文材料内容中的答案本身"
+                             "（数字/名称/日期等短值），请直接输出该答案值。"})
+        elif len(answer) > 60:
+            messages.append({"role": "user", "content":
+                             "最终答案必须是题目要求的答案值本身，不要整句解释。"
+                             "请只输出答案值：数值只给数值、名称只给名称、日期用 YYYY-MM-DD，"
+                             "多个值用英文逗号分隔。"})
+        else:
+            messages.append({"role": "user", "content":
+                             "最终答案不符合要求（含工具调用标签、占位文本或 markdown 表格）。"
+                             "请直接输出最终答案本身：纯文本、只用答案值，多个值用英文逗号分隔，"
+                             "不要表格、不要标签、不要解释。平台判题不接受\"无法确定\"类占位文本："
+                             "即使证据不足，也必须给出一个具体的答案值（基于现有材料的最优判断）。"})
+        m3 = chat(messages, max_tokens=3000, temperature=0.1)
         a3 = (m3.get("content") or "").strip()
+        if not a3 and remain() > 10:
+            # 推理模型可能把输出额度全烧在思考上导致正文为空：再问一次
+            messages.append({"role": "user", "content": "只输出最终答案值本身，不要任何其他文字。"})
+            m3b = chat(messages, max_tokens=2000, temperature=0.0)
+            a3 = (m3b.get("content") or "").strip()
         a3_bad = ("DSML" in a3) or (
             len(a3) < 40 and any(k in a3 for k in ("无法确定", "时间不足", "未能完成"))) or (
             "|" in a3 and "\n" in a3 and a3.count("\n") >= 2)
+        if looks_like_cipher(question) and (
+                re.search(r"(^|\n)\s*(import |def |class |```)", a3) or len(a3) > 40):
+            a3_bad = True
         if a3 and not a3_bad:
             answer = a3
+
+    # 密文题最终兜底：仍是占位答案时强制模型基于已有信息猜一个具体值
+    if (looks_like_cipher(question) and answer and len(answer) < 40
+            and any(k in answer for k in ("无法确定", "时间不足", "未能完成", "不确定"))
+            and remain() > 8):
+        messages.append({"role": "user", "content":
+            "平台判题不接受占位文本。基于题目材料与你已获得的所有信息"
+            "（脚本输出、明文片段、统计特征），直接输出最可能的答案值本身"
+            "（数字/名称/日期等短值）。即使不确定也必须猜一个具体值。"})
+        m4 = chat(messages, max_tokens=2000, temperature=0.0)
+        a4 = (m4.get("content") or "").strip()
+        if a4 and not (len(a4) < 40 and any(
+                k in a4 for k in ("无法确定", "时间不足", "未能完成", "不确定"))):
+            answer = a4
 
     # 兜底链：模型正文为空时使用已修复文件内容
     if not answer:
@@ -1235,8 +1602,15 @@ def normalize_answer(ans, question):
     if m:
         a = m.group(2).strip()
     a = a.replace("**", "").strip('"').strip()
+    # 全角逗号统一为半角（多值答案的分隔符必须与判题一致）
+    a = a.replace("，", ",")
+    # 商标/版权符号属于排版格式，剥离对齐精确匹配
+    a = re.sub(r"[™®©]", "", a)
+    # 中文日期统一为 YYYY-MM-DD（对齐精确匹配判题）
+    a = re.sub(r"(\d{4})年(\d{1,2})月(\d{1,2})日",
+               lambda mm: "%04d-%02d-%02d" % (int(mm.group(1)), int(mm.group(2)), int(mm.group(3))), a)
     # 纯数值答案去掉常见单位后缀（对齐精确匹配判题）
-    mm = re.match(r"^(\d+(?:\.\d+)?)\s*(条|个|名|人|次|元|秒|个字符|行)?\s*$", a)
+    mm = re.match(r"^(\d+(?:\.\d+)?)\s*(条|个|名|人|次|元|秒|个字符|行|年)?\s*$", a)
     if mm and mm.group(2):
         a = mm.group(1)
     if len(a) > 200000:
@@ -1325,6 +1699,7 @@ def emit_result(answer):
         _FINAL_ANSWER = answer
     kill_all_children()
     trace("assistant", sanitize_for_trace(answer)[:2000])
+    write_usage_file(WORKDIR)
     outputs = []
     try:
         outputs = collect_outputs(_QUESTION, _FIX_SUMMARY)
@@ -1406,19 +1781,217 @@ def parse_args(argv):
             i += 1
     return baseurl, key, " ".join(rest).strip()
 
+# ---------------------------------------------------------------- 多行题目恢复
+# Runner 把题目以未引号多行文本拼进命令行交给 cmd.exe 时，cmd 在第一个换行处
+# 截断命令行（换行被当作命令结束），argv 只剩第一行（如仅标题"# 密文任务"）。
+# 但父进程 cmd.exe 的 PEB 里保留着 Runner 传入的原始完整命令行（含换行），
+# 可经 ReadProcessMemory / WMI 读取恢复完整题目。
+
+def _extract_prompt_candidates(raw):
+    """从原始命令行中提取所有 prompt 关键字之后的文本候选（去引号）。"""
+    out = []
+    if not raw:
+        return out
+    for m in re.finditer(r"(?<!\S)prompt(?:\s+|$)", raw):
+        cand = raw[m.end():].strip()
+        if cand.startswith('"') and cand.endswith('"') and len(cand) >= 2:
+            cand = cand[1:-1].strip()
+        if cand:
+            out.append(cand)
+    return out
+
+def _win_read_process_cmdline(pid):
+    """读指定进程 PEB 中的原始命令行（x64 偏移），失败返回空串。"""
+    if struct.calcsize("P") != 8:
+        return ""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class PROCESS_BASIC_INFORMATION(ctypes.Structure):
+            _fields_ = [("Reserved1", ctypes.c_void_p),
+                        ("PebBaseAddress", ctypes.c_void_p),
+                        ("Reserved2", ctypes.c_void_p * 2),
+                        ("UniqueProcessId", ctypes.c_void_p),
+                        ("Reserved3", ctypes.c_void_p)]
+
+        k32 = ctypes.windll.kernel32
+        ntdll = ctypes.windll.ntdll
+        k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        k32.OpenProcess.restype = wintypes.HANDLE
+        k32.CloseHandle.argtypes = [wintypes.HANDLE]
+        k32.ReadProcessMemory.argtypes = [wintypes.HANDLE, ctypes.c_void_p,
+                                          ctypes.c_void_p, ctypes.c_size_t,
+                                          ctypes.POINTER(ctypes.c_size_t)]
+        k32.ReadProcessMemory.restype = wintypes.BOOL
+        ntdll.NtQueryInformationProcess.argtypes = [wintypes.HANDLE, wintypes.ULONG,
+                                                    ctypes.c_void_p, wintypes.ULONG,
+                                                    ctypes.POINTER(wintypes.ULONG)]
+        ntdll.NtQueryInformationProcess.restype = wintypes.LONG
+
+        h = k32.OpenProcess(0x1000 | 0x0010, False, pid)  # QUERY_LIMITED | VM_READ
+        if not h:
+            return ""
+        try:
+            pbi = PROCESS_BASIC_INFORMATION()
+            ret_len = wintypes.ULONG(0)
+            if ntdll.NtQueryInformationProcess(h, 0, ctypes.byref(pbi),
+                                               ctypes.sizeof(pbi),
+                                               ctypes.byref(ret_len)) != 0:
+                return ""
+            peb = pbi.PebBaseAddress.value or 0
+            if not peb:
+                return ""
+            buf = ctypes.create_string_buffer(8)
+            read = ctypes.c_size_t(0)
+            # x64: PEB.ProcessParameters 偏移 0x20
+            if not k32.ReadProcessMemory(h, ctypes.c_void_p(peb + 0x20), buf, 8,
+                                         ctypes.byref(read)):
+                return ""
+            pp = struct.unpack("<Q", buf.raw)[0]
+            if not pp:
+                return ""
+            buf2 = ctypes.create_string_buffer(16)
+            # x64: RTL_USER_PROCESS_PARAMETERS.CommandLine 偏移 0x70
+            # UNICODE_STRING: Length(2) MaximumLength(2) 填充(4) Buffer(8)
+            if not k32.ReadProcessMemory(h, ctypes.c_void_p(pp + 0x70), buf2, 16,
+                                         ctypes.byref(read)):
+                return ""
+            length = struct.unpack("<H", buf2.raw[0:2])[0]
+            ptr = struct.unpack("<Q", buf2.raw[8:16])[0]
+            if length <= 0 or not ptr:
+                return ""
+            out = ctypes.create_string_buffer(length)
+            if not k32.ReadProcessMemory(h, ctypes.c_void_p(ptr), out, length,
+                                         ctypes.byref(read)):
+                return ""
+            return out.raw.decode("utf-16-le", errors="replace")
+        finally:
+            k32.CloseHandle(h)
+    except Exception:
+        return ""
+
+def _win_parent_pids(max_depth=3):
+    """父进程链 PID（父、祖父……）。"""
+    pids = []
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class PROCESS_BASIC_INFORMATION(ctypes.Structure):
+            _fields_ = [("Reserved1", ctypes.c_void_p),
+                        ("PebBaseAddress", ctypes.c_void_p),
+                        ("Reserved2", ctypes.c_void_p * 2),
+                        ("UniqueProcessId", ctypes.c_void_p),
+                        ("Reserved3", ctypes.c_void_p)]
+
+        k32 = ctypes.windll.kernel32
+        ntdll = ctypes.windll.ntdll
+        k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        k32.OpenProcess.restype = wintypes.HANDLE
+        k32.CloseHandle.argtypes = [wintypes.HANDLE]
+        ntdll.NtQueryInformationProcess.argtypes = [wintypes.HANDLE, wintypes.ULONG,
+                                                    ctypes.c_void_p, wintypes.ULONG,
+                                                    ctypes.POINTER(wintypes.ULONG)]
+        ntdll.NtQueryInformationProcess.restype = wintypes.LONG
+
+        pid = os.getppid()
+        for _ in range(max_depth):
+            if not pid or pid <= 0:
+                break
+            pids.append(pid)
+            h = k32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+            if not h:
+                break
+            try:
+                pbi = PROCESS_BASIC_INFORMATION()
+                ret_len = wintypes.ULONG(0)
+                if ntdll.NtQueryInformationProcess(h, 0, ctypes.byref(pbi),
+                                                   ctypes.sizeof(pbi),
+                                                   ctypes.byref(ret_len)) != 0:
+                    break
+                pid = pbi.Reserved3.value or 0  # InheritedFromUniqueProcessId
+            finally:
+                k32.CloseHandle(h)
+    except Exception:
+        pass
+    return pids
+
+def _ps_read_process_cmdline(pid):
+    """PowerShell/WMI 兜底读进程原始命令行（ctypes 失败时）。"""
+    try:
+        r = subprocess.run(
+            ["powershell", "-NoProfile", "-Command",
+             "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; "
+             "(Get-CimInstance Win32_Process -Filter 'ProcessId=%d').CommandLine" % pid],
+            capture_output=True, timeout=10)
+        if r.returncode == 0 and r.stdout:
+            return read_text_bytes(r.stdout).strip()
+    except Exception:
+        pass
+    return ""
+
+def recover_full_prompt(argv_question, argv_baseurl="", argv_key=""):
+    """从父进程原始命令行恢复完整题目（dbg.bat 不再经 cmd 转发题目，
+    题目中的括号/引号/&/^/>/换行等特殊字符都从 PEB 原始命令行原样取回）。
+    返回 (baseurl, key, question)。恢复不出时原样返回 argv 结果。"""
+    if os.name != "nt":
+        return argv_baseurl, argv_key, argv_question
+    raw_lines = []
+    for pid in _win_parent_pids():
+        line = _win_read_process_cmdline(pid)
+        if not line:
+            line = _ps_read_process_cmdline(pid)
+        if line:
+            raw_lines.append(line)
+    if not raw_lines:
+        return argv_baseurl, argv_key, argv_question
+    baseurl, key, question = argv_baseurl, argv_key, argv_question
+    # 1) 题目：取所有 " prompt " 之后的最长候选；argv 里有题面时要求候选包含它
+    # （引号在 CRT 解析时可能被剥离，包含检查对引号不敏感）
+    norm = re.sub(r"\s+", " ", argv_question).strip()
+    norm_noq = norm.replace('"', "")
+    best = ""
+    for raw in raw_lines:
+        for cand in _extract_prompt_candidates(raw):
+            c = cand.strip()
+            if norm and norm_noq not in re.sub(r"\s+", " ", c).replace('"', ""):
+                continue
+            if len(c) > len(best):
+                best = c
+    if best:
+        question = best
+    # 2) baseurl/key 兜底（bat 转发失败或位置异常时从原始命令行解析）
+    if (not baseurl or not key) and raw_lines:
+        for raw in raw_lines:
+            m = re.search(r"--baseurl\s+(\S+)\s+--key\s+(\S+)", raw)
+            if m:
+                baseurl = baseurl or m.group(1).strip('"')
+                key = key or m.group(2).strip('"')
+                break
+    return baseurl, key, question
+
+def looks_like_cipher(question):
+    """题面含长 Base64 材料（密文任务常见）时返回 True。"""
+    return bool(re.search(r"[A-Za-z0-9+/]{200,}={0,2}", question or ""))
+
 def main():
-    global BASEURL, KEY, WORKDIR, _FINAL_ANSWER, _QUESTION
+    global BASEURL, KEY, WORKDIR, _FINAL_ANSWER, _QUESTION, HARD_STOP
     try:
         baseurl, key, question = parse_args(sys.argv[1:])
     except Exception:
         sys.stderr.write("参数解析失败\n")
         sys.exit(2)
+    baseurl, key, question = recover_full_prompt(question, baseurl, key)
     if not baseurl or not key or not question:
         sys.stderr.write("缺少必需参数：--baseurl <url> --key <key> prompt <题目>\n")
         sys.exit(2)
     BASEURL = baseurl
     KEY = key
     WORKDIR = os.getcwd()
+    # 密文题需要写脚本+运行+迭代，放宽时间预算（平台单题硬限 180s，120s 安全）
+    if looks_like_cipher(question):
+        HARD_STOP = max(HARD_STOP, T0 + 120.0)
     _QUESTION = question
     trace_open()
     start_watchdog()

@@ -1,0 +1,163 @@
+[
+ {
+  "id": "f25-search-01",
+  "type": "search",
+  "question": "截止到2022年，吉林大学王利民教授参与的最新的科研项目是什么时间开始的？",
+  "expected": "2020年1月",
+  "note": "WebWalkerQA 中文题（GitHub 镜像数据，cc-by-nc-4.0）"
+ },
+ {
+  "id": "f25-search-02",
+  "type": "search",
+  "question": "华中师范大学计算机学院在2024年第49期预备党员集中培训班与2023年三院联合分党校发展对象培训班中，负责开班典礼的组织者分别是谁？",
+  "expected": "王坤,庄甲鹏",
+  "note": "WebWalkerQA 中文题（GitHub 镜像数据，cc-by-nc-4.0）"
+ },
+ {
+  "id": "f25-search-03",
+  "type": "search",
+  "question": "计算机（网安）学院在2023年4月26日、5月6日分别进行的活动中，哪一天开展了主题教育读书班集体学习会？",
+  "expected": "2023-05-06",
+  "note": "WebWalkerQA 中文题（GitHub 镜像数据，cc-by-nc-4.0）"
+ },
+ {
+  "id": "f25-search-04",
+  "type": "search",
+  "question": "2024年“家国计”就业洽谈会和杭州校友日活动上，哪位清华大学计算机系的现任领导发表了欢迎致辞？",
+  "expected": "尹霞",
+  "note": "WebWalkerQA 中文题（GitHub 镜像数据，cc-by-nc-4.0）"
+ },
+ {
+  "id": "f25-search-05",
+  "type": "search",
+  "question": "长春工业大学的吴量成为副教授的年份是什么？",
+  "expected": "2022",
+  "note": "WebWalkerQA 中文题（GitHub 镜像数据，cc-by-nc-4.0）"
+ },
+ {
+  "id": "f25-search-06",
+  "type": "search",
+  "question": "武汉大学计算机学院的何发智教授在获得博士学位后的第一份工作是从哪一年开始的？",
+  "expected": "2000",
+  "note": "WebWalkerQA 中文题（GitHub 镜像数据，cc-by-nc-4.0）"
+ },
+ {
+  "id": "f25-cipher-21",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：RBWbICFOJ+iCC7gvpCaZU7oSVKUpgXyFNKcvxm7YAN3JIQPFObSNAB1n1iCZbUVTYltpbMMXcyXb114ULU5/AEp+FGPaoR6/CHTtwcquWREsKi9g16Eot7qW0+dPcN5PXpgKATbM7Y/dEqgmojubWssiCLf0fIjU\n\n问题：青少年科技创新大赛共收到参赛作品多少件？",
+  "expected": "312",
+  "note": "自造真实格式密文题（hill，seed=7），答案=明文中的事实"
+ },
+ {
+  "id": "f25-cipher-22",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：OrBsVIRu2Tk/nznOwdH33yyWcIHhCdkOw7p8XpumJ1WO7qId+gCbrvAMQ8BzY0VCWLhZeJLjchHJJuiJpWFm45uzcO+M8VUKG9H50gjYdccmBMiITQo9s6VQ3qM=\n\n问题：参加校园安全演练的学校有多少所？",
+  "expected": "56",
+  "note": "自造真实格式密文题（hill，seed=7），答案=明文中的事实"
+ },
+ {
+  "id": "f25-cipher-23",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：tAyFTxA7kIRMER5kQti3Z5TVAbgcw9zFFChiN9TpZ2bxAsEJw9zFEguVOM3AcZjfAdwXwdrWEhFpO9DgaHLaA7QrDYVUDz2SQti3Z43oAschD4MBzyu/054=\n\n问题：文物特展共展出珍贵文物多少件？",
+  "expected": "128",
+  "note": "自造真实格式密文题（vigenere，seed=7），答案=明文中的事实"
+ },
+ {
+  "id": "f25-cipher-24",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：9cCuyPx8RLB8s0t/OCL/ZCdlF6qoGhp90kd3Nx37fBlhILipNAl8t1R2MFH8TThrUqOoFS19vlB2ICP9YyFkIa73x6x8unhz/Bg=\n\n问题：义务植树活动共种植树苗多少棵？",
+  "expected": "470",
+  "note": "自造真实格式密文题（vigenere，seed=7），答案=明文中的事实"
+ },
+ {
+  "id": "f25-cipher-25",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：RG5EWZUxmrGAkjbD8uKV4hyAEEuV4hCqRi2Vs5+qRsiVDGiVjjaVOtmAAzpWhafD8uKVddmAkiFZBYA6A0HmU6ryzZWjtFaFp7/etA==\n\n问题：合唱比赛共有多少支队伍参赛？",
+  "expected": "15",
+  "note": "自造真实格式密文题（affine，seed=7），答案=明文中的事实"
+ },
+ {
+  "id": "f25-cipher-26",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：W7lbuf4SfQoKT+WRKAXV/kYPTyl6/gUJ/oqu/u/1/kYcQq748XBqT320/jOxKAXV/p6KT+Xin/25/hkm/kYPoF3Y/sir/jMpXAmr\n\n问题：冬季长跑活动共有多少名学生参加？",
+  "expected": "640",
+  "note": "自造真实格式密文题（affine，seed=7），答案=明文中的事实"
+ },
+ {
+  "id": "f25-cipher-27",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：OTTvuKjllpXliee8tueonzfjIDG0iOWKqea8m+c074Wt57i7jSAwuZyM5Ymt5b+oMo3luI3psaeCMuXmvILnm7DoiqmnjOSPgOfngA==\n\n问题：市动物园新引进动物多少种？",
+  "expected": "24",
+  "note": "自造真实格式密文题（columnar，seed=7），答案=明文中的事实"
+ },
+ {
+  "id": "f25-cipher-28",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：MLnmvL7kio7llrrmvLExque4lCA4MYjnjL7olrTosZTlnOSKruaAIDLlMu+kuuW/sOaJh++FibiC5LyCMbScjOW4nua5h+a8jOY46JuK4yA=\n\n问题：迎新年文艺汇演共有多少个节目上演？",
+  "expected": "18",
+  "note": "自造真实格式密文题（columnar，seed=7），答案=明文中的事实"
+ },
+ {
+  "id": "f25-cipher-29",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：MrS8uKaKnLOuvIutOYAwuTfvjOa46Yblnuaf5rPore+M5pvlpjI144Ix5eaI5YLms+S+5pHmuOW5563lsea25ZjkujecuLO4mrifj4WUkbo=\n\n问题：暑期游泳培训班共招收学员多少人？",
+  "expected": "295",
+  "note": "自造真实格式密文题（rail，seed=7），答案=明文中的事实"
+ },
+ {
+  "id": "f25-cipher-30",
+  "type": "cipher",
+  "question": "# 密文任务\n\n明文按 UTF-8 转为整数列表，密文以 Base64 表示。编码示例如下。\n\n```python\ntext = \"A, 中。\"\nvalues = list(text.encode(\"utf-8\"))\nprint(values)  # [65, 44, 32, 228, 184, 173, 227, 128, 130]\n```\n\n每道题使用以下一种加密方式，密钥因题而异：\n\n- Hill：在模 256 下用可逆矩阵加密字节分组，并采用 PKCS#7 填充。\n- Vigenère：使用循环密钥，对每个明文字节做模 256 加法。\n- Affine：对每个明文字节做模 256 仿射变换。\n- Columnar：按密钥指定的列顺序重排字节。\n- Rail Fence：将字节沿指定层数的栅栏往返排列，再逐层读取。\n\n## 破解任务\n\n请根据给定的密文，分析并还原原始明文，然后尝试回答其中的问题。\n\n密文：MuUw762h5aej5JyM6IC656+OOIcwNrkx5oi85aag5L6K54ut6Lu55oi85bGv6YmH5Jin6LuQ5p8zr+OCMbScjOa4nuWvpu+FhOW8gOWE54A=\n\n问题：秋季读书月共评选出优秀读后感多少篇？",
+  "expected": "83",
+  "note": "自造真实格式密文题（rail，seed=7），答案=明文中的事实"
+ },
+ {
+  "id": "f25-video-1",
+  "type": "video",
+  "question": "B站视频 BV1vt411j7z5 的标题是什么？",
+  "expected": "史上最浪黑客在线黑人！《看门狗2》",
+  "note": "真实B站视频 up=嘟督不噶油"
+ },
+ {
+  "id": "f25-video-2",
+  "type": "video",
+  "question": "B站视频 BV1u44y1B7U6 的标题是什么？",
+  "expected": "怪兽女王魔斯拉的水中形态，颜值颇高的水波魔斯拉",
+  "note": "真实B站视频 up=月夜追影"
+ },
+ {
+  "id": "f25-video-3",
+  "type": "video",
+  "question": "B站视频 BV1rx411c7tw 的标题是什么？",
+  "expected": "Gotta Have You-The Weepies",
+  "note": "真实B站视频 up=famousjimmy"
+ },
+ {
+  "id": "f25-video-4",
+  "type": "video",
+  "question": "B站视频 BV1X4411D7tU 的标题是什么？",
+  "expected": "超巨大龙珠手办高布欧",
+  "note": "真实B站视频 up=没有味的屁"
+ },
+ {
+  "id": "f25-video-5",
+  "type": "video",
+  "question": "B站视频 BV1R4411a7JC 的标题是什么？",
+  "expected": "【王者荣耀-九日】 kpl前教练强行上线？温馨提示：耳机党小心！20190513",
+  "note": "真实B站视频 up=九日直播日常"
+ },
+ {
+  "id": "f25-video-6",
+  "type": "video",
+  "question": "B站视频 BV1H4411G7sK 的标题是什么？",
+  "expected": "SMU2019届船舶与海洋工程毕业晚宴",
+  "note": "真实B站视频 up=-国际影星-"
+ },
+ {
+  "id": "f25-video-7",
+  "type": "video",
+  "question": "B站视频 BV1s4411j7fP 的标题是什么？",
+  "expected": "美女装外国人交警一张口我懵了，这哥们真是屈才了 男子喝下闺女倒的水，喝完看到闺女站在马桶边，老婆都笑喷了",
+  "note": "真实B站视频 up=微兴雨棚"
+ }
+]
